@@ -150,6 +150,12 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Enter" && event.metaKey) {
     event.preventDefault();
     form.requestSubmit();
+  } else if (event.code === "KeyO" && event.metaKey && !event.shiftKey) {
+    event.preventDefault();
+    openButton.click();
+  } else if (event.code === "KeyL" && event.metaKey && event.shiftKey) {
+    event.preventDefault();
+    accountButton.click();
   } else if (event.key === "Escape" && !event.isComposing) {
     void invoke("hide");
   }

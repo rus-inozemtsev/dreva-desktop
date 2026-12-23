@@ -1,7 +1,7 @@
 {
   "name": "dreva-desktop",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "scripts": {
     "icons": "bun scripts/icons.ts",
@@ -10,7 +10,7 @@
     "release:publish": "git push origin main && gh release create v$npm_package_version src-tauri/target/release/upload/dreva_aarch64.dmg --repo rus-inozemtsev/dreva-desktop --target main --generate-notes",
     "check": "bun lint && bun fmt --check && bun check && cargo fmt --check --manifest-path src-tauri/Cargo.toml",
     "prepare": "husky",
-    "build:ui": "bun build ui/index.html --outdir dist --minify"
+    "build:ui": "rm -rf dist && bun build ui/index.html --outdir dist --minify"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2",

@@ -7,6 +7,14 @@ An app with one window that writes a note to [Dreva](https://github.com/rus-inoz
 1. Press `⌃⌥⌘N` in any app, or click the icon in the Dock.
 2. Write the note and press `⌘↩`. The window hides and you return to the previous app.
 
+| Keys   | Action                               |
+| ------ | ------------------------------------ |
+| `⌃⌥⌘N` | Shows or hides the window in any app |
+| `⌘↩`   | Saves the note                       |
+| `Esc`  | Hides the window                     |
+| `⌘O`   | Opens all notes in the browser       |
+| `⇧⌘L`  | Signs in or out                      |
+
 The first line becomes the title of the note. `Esc` hides the window and keeps the text. The app keeps running after the window is closed, `⌘Q` quits it.
 
 The first time, the app opens the sign-in page in the browser. It signs in with OAuth and PKCE, and the refresh token is in the keychain.
