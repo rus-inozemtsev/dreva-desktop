@@ -1,6 +1,9 @@
 //! @see https://v2.tauri.app/plugin/global-shortcut/
 //! @see https://v2.tauri.app/develop/calling-rust/
+//! @see https://v2.tauri.app/learn/window-menu/
+//! @see https://v2.tauri.app/plugin/dialog/
 //! @see https://docs.rs/tauri/latest/tauri/enum.RunEvent.html
+//! @see https://docs.rs/tauri/latest/tauri/scope/fs/struct.Scope.html
 //! @see https://ss64.com/mac/open.html
 
 mod account;
@@ -9,28 +12,84 @@ mod config;
 mod error;
 mod http;
 mod keychain;
+mod links;
 mod notes;
+mod settings;
+mod vault;
+mod watch;
 
-use std::process::Command;
+use std::{
+    ffi::OsStr,
+    path::{Path, PathBuf},
+    process::Command,
+    sync::{Arc, Mutex, PoisonError},
+};
 
+use notify::RecommendedWatcher;
 use serde::Serialize;
-use tauri::{AppHandle, Manager, RunEvent, WebviewWindow, WindowEvent, async_runtime};
+use tauri::{
+    AppHandle, Emitter, Manager, RunEvent, State, WebviewWindow, WindowEvent, async_runtime,
+    menu::{AboutMetadata, Menu, MenuItem, PredefinedMenuItem, Submenu},
+};
+use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_global_shortcut::{
     Builder, Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState,
 };
 
-use crate::error::AppError;
+use crate::{
+    error::AppError,
+    settings::Settings,
+    vault::{Contents, Found, Note, Vault},
+};
+
+/// Label of the window with all notes.
+const MAIN_WINDOW: &str = "main";
 
 /// Label of the window for a new note.
-const WINDOW: &str = "main";
+const CAPTURE_WINDOW: &str = "capture";
 
-/// Data that the window needs to show its controls.
+/// Identifier of the menu item that quits the app.
+const QUIT_ITEM: &str = "quit";
+
+/// Identifier of the menu item that shows or hides the window for a new note.
+const CAPTURE_ITEM: &str = "capture";
+
+/// Event about a change of the files in the folder.
+const CHANGED_EVENT: &str = "folder-changed";
+
+/// Event about a request to quit the app.
+const QUIT_EVENT: &str = "quit-requested";
+
+/// Data that the windows need to show their controls.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Status {
     is_signed_in: bool,
     /// False if another app uses the global shortcut.
     has_shortcut: bool,
+}
+
+/// Opened folder with the watcher of its files.
+struct OpenedVault {
+    vault: Arc<Vault>,
+    _watcher: Option<RecommendedWatcher>,
+}
+
+/// Folder that is open now.
+#[derive(Default)]
+struct CurrentVault(Mutex<Option<OpenedVault>>);
+
+/// True if the window with all notes had the focus before the window for a new note.
+#[derive(Default)]
+struct WasActive(Mutex<bool>);
+
+impl CurrentVault {
+    /// Returns the open folder.
+    fn get(&self) -> Result<Arc<Vault>, AppError> {
+        let current = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let opened = current.as_ref().ok_or(AppError::NoFolder)?;
+        Ok(Arc::clone(&opened.vault))
+    }
 }
 
 /// Returns the global shortcut that opens the window.
@@ -54,17 +113,47 @@ async fn run<T: Send + 'static>(
     result
 }
 
-/// Opens an address in the default browser.
-fn open_url(url: &str) -> Result<(), AppError> {
-    let status = Command::new("/usr/bin/open")
-        .arg(url)
-        .status()
-        .map_err(AppError::other)?;
+/// Runs the system command that opens files and addresses.
+fn open(arguments: &[&OsStr]) -> Result<(), AppError> {
+    let status = Command::new("/usr/bin/open").args(arguments).status()?;
     if status.success() {
         Ok(())
     } else {
-        Err(AppError::other("the browser did not open"))
+        Err(AppError::other("the item did not open"))
     }
+}
+
+/// Opens an address in the default browser.
+fn open_url(url: &str) -> Result<(), AppError> {
+    open(&[url.as_ref()])
+}
+
+/// Opens a folder with notes.
+///
+/// - allows the windows to show pictures from the folder
+/// - watches the files and reports their changes to the windows
+/// - replaces the folder that was open before
+/// - returns the path of the folder
+fn open_vault(app: &AppHandle, path: &Path) -> Result<PathBuf, AppError> {
+    let vault = Vault::open(path)?;
+    let root = vault.root.clone();
+    app.asset_protocol_scope()
+        .allow_directory(&root, true)
+        .map_err(AppError::other)?;
+    let handle = app.clone();
+    let watcher = watch::start(&root, move || {
+        if let Err(error) = handle.emit(CHANGED_EVENT, ()) {
+            eprintln!("Failed to report a change: {error}");
+        }
+    })
+    .inspect_err(|error| eprintln!("Failed to watch the folder: {error:?}"))
+    .ok();
+    let state = app.state::<CurrentVault>();
+    *state.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(OpenedVault {
+        vault: Arc::new(vault),
+        _watcher: watcher,
+    });
+    Ok(root)
 }
 
 /// Shows the window and moves the focus to it.
@@ -80,14 +169,40 @@ fn hide_app(app: &AppHandle) -> tauri::Result<()> {
     app.hide()
 }
 
-/// Shows the window, or hides the app if the window has the focus.
-fn toggle_window(app: &AppHandle) {
-    let Some(window) = app.get_webview_window(WINDOW) else {
+/// Hides the window for a new note and returns the focus to the place where it was.
+fn hide_capture(app: &AppHandle) -> tauri::Result<()> {
+    if let Some(window) = app.get_webview_window(CAPTURE_WINDOW) {
+        window.hide()?;
+    }
+    let was_active = app.state::<WasActive>();
+    if *was_active.0.lock().unwrap_or_else(PoisonError::into_inner) {
+        Ok(())
+    } else {
+        hide_app(app)
+    }
+}
+
+/// Shows or hides the window for a new note. Without an open folder, shows the window with all notes.
+fn toggle_capture(app: &AppHandle) {
+    let is_focused = |label| {
+        app.get_webview_window(label)
+            .is_some_and(|window| window.is_focused().unwrap_or(false))
+    };
+    let label = if app.state::<CurrentVault>().get().is_ok() {
+        CAPTURE_WINDOW
+    } else {
+        MAIN_WINDOW
+    };
+    let Some(window) = app.get_webview_window(label) else {
         return;
     };
-    let result = if window.is_focused().unwrap_or(false) {
-        hide_app(app)
+    let result = if is_focused(CAPTURE_WINDOW) {
+        hide_capture(app)
     } else {
+        *app.state::<WasActive>()
+            .0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = is_focused(MAIN_WINDOW);
         show_window(&window)
     };
     if let Err(error) = result {
@@ -107,10 +222,177 @@ async fn get_status(app: AppHandle) -> Result<Status, AppError> {
     .await
 }
 
-/// Creates a note from the text of the window.
+/// Opens the folder that was open last and returns its path. Returns nothing before the first choice.
 #[tauri::command]
-async fn create_note(content: String) -> Result<(), AppError> {
-    run(move || notes::create(&content)).await
+async fn restore_folder(app: AppHandle) -> Result<Option<PathBuf>, AppError> {
+    run(move || {
+        if let Ok(vault) = app.state::<CurrentVault>().get() {
+            return Ok(Some(vault.root.clone()));
+        }
+        settings::load(&app)
+            .folder
+            .map(|folder| open_vault(&app, &folder))
+            .transpose()
+    })
+    .await
+}
+
+/// Asks the user for a folder and returns its path. Returns nothing if the user cancels the choice.
+#[tauri::command]
+async fn choose_folder(window: WebviewWindow) -> Result<Option<PathBuf>, AppError> {
+    run(move || {
+        window
+            .dialog()
+            .file()
+            .set_parent(&window)
+            .set_can_create_directories(true)
+            .blocking_pick_folder()
+            .map(|folder| folder.into_path().map_err(AppError::other))
+            .transpose()
+    })
+    .await
+}
+
+/// Opens a folder and remembers it for the next start.
+#[tauri::command]
+async fn open_folder(app: AppHandle, path: PathBuf) -> Result<PathBuf, AppError> {
+    run(move || {
+        let root = open_vault(&app, &path)?;
+        let folder = Some(root.clone());
+        settings::store(&app, &Settings { folder })?;
+        Ok(root)
+    })
+    .await
+}
+
+/// Lists the contents of the folder.
+#[tauri::command]
+async fn list_folder(state: State<'_, CurrentVault>) -> Result<Contents, AppError> {
+    let vault = state.get()?;
+    run(move || Ok(vault.list())).await
+}
+
+/// Reads a note.
+#[tauri::command]
+async fn read_note(state: State<'_, CurrentVault>, path: String) -> Result<Note, AppError> {
+    let vault = state.get()?;
+    run(move || vault.read(&path)).await
+}
+
+/// Saves a note and returns its new version. Without a version, creates the file again.
+#[tauri::command]
+async fn write_note(
+    state: State<'_, CurrentVault>,
+    path: String,
+    content: String,
+    version: Option<String>,
+) -> Result<String, AppError> {
+    let vault = state.get()?;
+    run(move || match version {
+        Some(version) => vault.write(&path, &content, &version),
+        None => vault.restore(&path, &content),
+    })
+    .await
+}
+
+/// Creates a note and returns its path.
+#[tauri::command]
+async fn create_note(
+    state: State<'_, CurrentVault>,
+    folder: String,
+    title: String,
+    content: String,
+) -> Result<String, AppError> {
+    let vault = state.get()?;
+    run(move || vault.create(&folder, &title, &content)).await
+}
+
+/// Creates a folder and returns its path.
+#[tauri::command]
+async fn create_folder(
+    state: State<'_, CurrentVault>,
+    parent: String,
+    name: String,
+) -> Result<String, AppError> {
+    let vault = state.get()?;
+    run(move || vault.create_folder(&parent, &name)).await
+}
+
+/// Returns the number of notes whose links change after a move.
+#[tauri::command]
+async fn count_link_updates(
+    state: State<'_, CurrentVault>,
+    from: String,
+    to: String,
+) -> Result<usize, AppError> {
+    let vault = state.get()?;
+    run(move || Ok(vault.count_updates(&from, &to))).await
+}
+
+/// Renames or moves a note or a folder.
+#[tauri::command]
+async fn move_item(
+    state: State<'_, CurrentVault>,
+    from: String,
+    to: String,
+    updates_links: bool,
+) -> Result<(), AppError> {
+    let vault = state.get()?;
+    run(move || vault.rename(&from, &to, updates_links)).await
+}
+
+/// Moves a note or a folder to the Trash.
+#[tauri::command]
+async fn trash_item(state: State<'_, CurrentVault>, path: String) -> Result<(), AppError> {
+    let vault = state.get()?;
+    run(move || vault.trash(&path)).await
+}
+
+/// Finds notes by words.
+#[tauri::command]
+async fn search_notes(
+    state: State<'_, CurrentVault>,
+    query: String,
+) -> Result<Vec<Found>, AppError> {
+    let vault = state.get()?;
+    run(move || Ok(vault.search(&query))).await
+}
+
+/// Returns the notes that link to a note.
+#[tauri::command]
+async fn find_backlinks(
+    state: State<'_, CurrentVault>,
+    path: String,
+) -> Result<Vec<String>, AppError> {
+    let vault = state.get()?;
+    run(move || Ok(vault.backlinks(&path))).await
+}
+
+/// Shows a note or a folder in Finder.
+#[tauri::command]
+async fn reveal_item(state: State<'_, CurrentVault>, path: String) -> Result<(), AppError> {
+    let vault = state.get()?;
+    run(move || open(&["-R".as_ref(), vault.item_path(&path)?.as_os_str()])).await
+}
+
+/// Opens an external link. Rejects addresses that are not for a browser or an email app.
+#[tauri::command]
+async fn open_link(url: String) -> Result<(), AppError> {
+    run(move || {
+        let url = url::Url::parse(&url).map_err(AppError::other)?;
+        if matches!(url.scheme(), "http" | "https" | "mailto") {
+            open_url(url.as_str())
+        } else {
+            Err(AppError::other("the address is not supported"))
+        }
+    })
+    .await
+}
+
+/// Sends a copy of a note to the account of the user.
+#[tauri::command]
+async fn upload_note(title: String, content: String) -> Result<(), AppError> {
+    run(move || notes::create(&title, &content)).await
 }
 
 /// Signs the user in through the browser and returns the focus to the window.
@@ -129,34 +411,132 @@ async fn sign_out() -> Result<(), AppError> {
     run(account::sign_out).await
 }
 
-/// Opens the website with the notes.
-#[tauri::command]
-async fn open_notes() -> Result<(), AppError> {
-    run(|| open_url(config::DREVA_URL)).await
-}
-
-/// Hides the app on a request of the window.
+/// Hides the window for a new note.
 #[tauri::command]
 fn hide(app: AppHandle) -> Result<(), AppError> {
-    hide_app(&app).map_err(AppError::other)
+    hide_capture(&app).map_err(AppError::other)
+}
+
+/// Shows the window with all notes and hides the window for a new note.
+#[tauri::command]
+fn show_notes(app: AppHandle) -> Result<(), AppError> {
+    if let Some(window) = app.get_webview_window(CAPTURE_WINDOW) {
+        window.hide().map_err(AppError::other)?;
+    }
+    if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
+        show_window(&window).map_err(AppError::other)?;
+    }
+    Ok(())
+}
+
+/// Quits the app after the window has saved the notes.
+#[tauri::command]
+fn quit(app: AppHandle) {
+    app.exit(0);
+}
+
+/// Builds the menu. Its quit item asks the window to save the notes first.
+fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+    let separator = PredefinedMenuItem::separator(app)?;
+    let quit = MenuItem::with_id(app, QUIT_ITEM, "Quit Dreva", true, Some("Cmd+Q"))?;
+    let capture = MenuItem::with_id(app, CAPTURE_ITEM, "Quick Note", true, None::<&str>)?;
+    Menu::with_items(
+        app,
+        &[
+            &Submenu::with_items(
+                app,
+                "Dreva",
+                true,
+                &[
+                    &PredefinedMenuItem::about(app, None, Some(AboutMetadata::default()))?,
+                    &separator,
+                    &PredefinedMenuItem::hide(app, None)?,
+                    &PredefinedMenuItem::hide_others(app, None)?,
+                    &PredefinedMenuItem::show_all(app, None)?,
+                    &separator,
+                    &quit,
+                ],
+            )?,
+            &Submenu::with_items(app, "File", true, &[&capture])?,
+            &Submenu::with_items(
+                app,
+                "Edit",
+                true,
+                &[
+                    &PredefinedMenuItem::undo(app, None)?,
+                    &PredefinedMenuItem::redo(app, None)?,
+                    &separator,
+                    &PredefinedMenuItem::cut(app, None)?,
+                    &PredefinedMenuItem::copy(app, None)?,
+                    &PredefinedMenuItem::paste(app, None)?,
+                    &PredefinedMenuItem::select_all(app, None)?,
+                ],
+            )?,
+            &Submenu::with_items(
+                app,
+                "Window",
+                true,
+                &[
+                    &PredefinedMenuItem::minimize(app, None)?,
+                    &PredefinedMenuItem::fullscreen(app, None)?,
+                    &PredefinedMenuItem::close_window(app, None)?,
+                ],
+            )?,
+        ],
+    )
 }
 
 fn main() {
     tauri::Builder::default()
         .plugin(Builder::new().build())
+        .plugin(tauri_plugin_dialog::init())
+        .manage(CurrentVault::default())
+        .manage(WasActive::default())
+        .menu(build_menu)
+        .on_menu_event(|app, event| {
+            if event.id() == CAPTURE_ITEM {
+                toggle_capture(app);
+            } else if event.id() == QUIT_ITEM
+                && let Err(error) = app.emit_to(MAIN_WINDOW, QUIT_EVENT, ())
+            {
+                eprintln!("Failed to ask the window to save the notes: {error}");
+                app.exit(0);
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             get_status,
+            restore_folder,
+            choose_folder,
+            open_folder,
+            list_folder,
+            read_note,
+            write_note,
             create_note,
+            create_folder,
+            count_link_updates,
+            move_item,
+            trash_item,
+            search_notes,
+            find_backlinks,
+            reveal_item,
+            open_link,
+            upload_note,
             sign_in,
             sign_out,
-            open_notes,
-            hide
+            hide,
+            show_notes,
+            quit
         ])
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
-                if let Err(error) = hide_app(window.app_handle()) {
-                    eprintln!("Failed to hide the app: {error}");
+                let result = if window.label() == CAPTURE_WINDOW {
+                    hide_capture(window.app_handle())
+                } else {
+                    window.hide()
+                };
+                if let Err(error) = result {
+                    eprintln!("Failed to hide the window: {error}");
                 }
             }
         })
@@ -166,7 +546,7 @@ fn main() {
                 app.global_shortcut()
                     .on_shortcut(shortcut, |app, _shortcut, event| {
                         if event.state() == ShortcutState::Pressed {
-                            toggle_window(app);
+                            toggle_capture(app);
                         }
                     });
             if let Err(error) = registration {
@@ -178,7 +558,7 @@ fn main() {
         .expect("error while building tauri application")
         .run(|app, event| {
             if let RunEvent::Reopen { .. } = event
-                && let Some(window) = app.get_webview_window(WINDOW)
+                && let Some(window) = app.get_webview_window(MAIN_WINDOW)
                 && let Err(error) = show_window(&window)
             {
                 eprintln!("Failed to show the window: {error}");

@@ -10,9 +10,10 @@ use crate::{
     http::{CLIENT, convert_error},
 };
 
-/// New note. The service takes the title from the first line.
+/// New note.
 #[derive(Serialize)]
 struct NewNote<'a> {
+    title: &'a str,
     content: &'a str,
 }
 
@@ -27,12 +28,12 @@ fn send(note: &NewNote) -> Result<u16, AppError> {
         .map_err(convert_error)
 }
 
-/// Creates a note of the user.
+/// Creates a note in the account of the user.
 ///
 /// - sends the text to the service
 /// - repeats the request with a new access token if the service rejects the current one
-pub fn create(content: &str) -> Result<(), AppError> {
-    let note = NewNote { content };
+pub fn create(title: &str, content: &str) -> Result<(), AppError> {
+    let note = NewNote { title, content };
     let mut status = send(&note)?;
     if status == 401 {
         account::expire_access_token();
@@ -59,10 +60,13 @@ mod tests {
         })
         .unwrap();
         assert!(account::is_signed_in());
-        create("Desktop\n\ntext").unwrap();
+        create("Desktop", "text").unwrap();
         account::expire_access_token();
-        create("Desktop\n\ntext").unwrap();
+        create("Desktop", "text").unwrap();
         account::sign_out().unwrap();
-        assert!(matches!(create("text"), Err(AppError::SignedOut)));
+        assert!(matches!(
+            create("Desktop", "text"),
+            Err(AppError::SignedOut)
+        ));
     }
 }

@@ -1,8 +1,9 @@
 [package]
 name = "dreva"
-version = "0.1.1"
-description = "Writes a note to Dreva with a global shortcut"
+version = "0.2.0"
+description = "Markdown notes in a folder on the Mac"
 edition = "2024"
+license = "Apache-2.0"
 
 [[bin]]
 name = "Dreva"
@@ -14,13 +15,27 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 base64 = "0.23"
 getrandom = "0.4"
+notify = "8"
+objc2-foundation = { version = "0.3", default-features = false, features = [
+  "std",
+  "NSError",
+  "NSFileManager",
+  "NSString",
+  "NSURL",
+] }
 security-framework = "3"
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 sha2 = "0.11"
-tauri = { version = "2", features = [] }
+tauri = { version = "2", features = ["protocol-asset"] }
+tauri-plugin-dialog = "2"
 tauri-plugin-global-shortcut = "2"
 ureq = { version = "3", features = ["json"] }
+unicode-normalization = "0.1"
 url = "2"
+
+[dev-dependencies]
+tempfile = "3"
 
 [profile.release]
 codegen-units = 1

@@ -1,7 +1,7 @@
 //! @see https://serde.rs/impl-serialize.html
 //! @see https://v2.tauri.app/develop/calling-rust/#error-handling
 
-use std::fmt;
+use std::{fmt, io};
 
 use serde::{Serialize, Serializer};
 
@@ -14,6 +14,20 @@ pub enum AppError {
     SignInCancelled,
     /// The service cannot be reached.
     Offline,
+    /// No folder with notes is open.
+    NoFolder,
+    /// The file or the folder does not exist.
+    NotFound,
+    /// Another file or folder has this name.
+    Exists,
+    /// The name cannot be used for a file.
+    InvalidName,
+    /// The file has changed since it was read.
+    Changed,
+    /// The file is not a UTF-8 text or is too large.
+    NotText,
+    /// The system does not allow the access.
+    Denied,
     /// Any other failure, with its description.
     Failed(String),
 }
@@ -25,6 +39,17 @@ impl AppError {
     }
 }
 
+impl From<io::Error> for AppError {
+    fn from(error: io::Error) -> Self {
+        match error.kind() {
+            io::ErrorKind::NotFound => Self::NotFound,
+            io::ErrorKind::AlreadyExists => Self::Exists,
+            io::ErrorKind::PermissionDenied => Self::Denied,
+            _ => Self::other(error),
+        }
+    }
+}
+
 impl Serialize for AppError {
     /// Writes the code of the error for the window.
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
@@ -32,6 +57,13 @@ impl Serialize for AppError {
             Self::SignedOut => "signedOut",
             Self::SignInCancelled => "signInCancelled",
             Self::Offline => "offline",
+            Self::NoFolder => "noFolder",
+            Self::NotFound => "notFound",
+            Self::Exists => "exists",
+            Self::InvalidName => "invalidName",
+            Self::Changed => "changed",
+            Self::NotText => "notText",
+            Self::Denied => "denied",
             Self::Failed(_) => "failed",
         })
     }

@@ -1,7 +1,8 @@
 {
   "name": "dreva-desktop",
   "private": true,
-  "version": "0.1.1",
+  "license": "Apache-2.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "icons": "bun scripts/icons.ts",
@@ -10,15 +11,34 @@
     "release:publish": "git push origin main && gh release create v$npm_package_version src-tauri/target/release/upload/dreva_aarch64.dmg --repo rus-inozemtsev/dreva-desktop --target main --generate-notes",
     "check": "bun lint && bun fmt --check && bun check && cargo fmt --check --manifest-path src-tauri/Cargo.toml",
     "prepare": "husky",
-    "build:ui": "rm -rf dist && bun build ui/index.html --outdir dist --minify"
+    "build:ui": "bun scripts/build-ui.ts"
   },
   "devDependencies": {
+    "@fontsource-variable/manrope": "5.3.2",
+    "@fontsource/kurale": "5.3.1",
     "@tauri-apps/cli": "^2",
     "@types/bun": "^1.5.0",
+    "@types/mdast": "4.0.4",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "bun-plugin-tailwind": "0.1.2",
     "husky": "9.1.7",
+    "tailwindcss": "4.3.3",
     "typescript": "~6.0.3"
   },
   "dependencies": {
-    "@tauri-apps/api": "2.13.0"
+    "@codemirror/autocomplete": "6.20.4",
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/lang-markdown": "6.5.3",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.4",
+    "@lezer/highlight": "1.2.5",
+    "@tauri-apps/api": "2.13.0",
+    "mdast-util-find-and-replace": "3.0.5",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-markdown": "10.1.0",
+    "remark-gfm": "4.0.1"
   }
 }

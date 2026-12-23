@@ -12,6 +12,21 @@
     "windows": [
       {
         "label": "main",
+        "trafficLightPosition": { "x": 16, "y": 26 },
+        "title": "Dreva",
+        "width": 1080,
+        "height": 720,
+        "minWidth": 640,
+        "minHeight": 420,
+        "center": true,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "dragDropEnabled": false,
+        "backgroundColor": "#fff7ed",
+        "theme": "Light"
+      },
+      {
+        "label": "capture",
         "title": "Dreva",
         "width": 560,
         "height": 360,
@@ -23,11 +38,18 @@
         "hiddenTitle": true,
         "visibleOnAllWorkspaces": true,
         "backgroundColor": "#fff7ed",
-        "theme": "Light"
+        "theme": "Light",
+        "url": "capture.html",
+        "visible": false
       }
     ],
     "security": {
-      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost"
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' data: asset: http://asset.localhost https:; style-src 'self' 'unsafe-inline'; font-src 'self' data:",
+      "dangerousDisableAssetCspModification": ["style-src"],
+      "assetProtocol": {
+        "enable": true,
+        "scope": []
+      }
     }
   },
   "bundle": {

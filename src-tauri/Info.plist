@@ -10,5 +10,15 @@
     <string>be</string>
     <string>ru</string>
   </array>
+  <key>NSDesktopFolderUsageDescription</key>
+  <string>Dreva works with the notes in the folder that you choose.</string>
+  <key>NSDocumentsFolderUsageDescription</key>
+  <string>Dreva works with the notes in the folder that you choose.</string>
+  <key>NSDownloadsFolderUsageDescription</key>
+  <string>Dreva works with the notes in the folder that you choose.</string>
+  <key>NSNetworkVolumesUsageDescription</key>
+  <string>Dreva works with the notes in the folder that you choose.</string>
+  <key>NSRemovableVolumesUsageDescription</key>
+  <string>Dreva works with the notes in the folder that you choose.</string>
 </dict>
 </plist>
