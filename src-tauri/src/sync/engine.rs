@@ -11,7 +11,7 @@ use super::{
 };
 use crate::{
     error::AppError,
-    links::{file_name, strip_extension},
+    links::{file_name, is_table, split_extension, strip_extension},
     vault::{Vault, fold, hash},
 };
 
@@ -55,7 +55,7 @@ struct LocalFile {
     hash: Option<String>,
 }
 
-/// Returns the path of a file as the server keeps it.
+/// Returns the path of a file as the server keeps it. Only the paths of notes lose the extension.
 fn to_remote(path: &str) -> String {
     strip_extension(path).nfc().collect()
 }
@@ -196,15 +196,20 @@ impl<R: Remote> Engine<'_, R> {
         let mut files = BTreeMap::new();
         for file in self.vault.scan()? {
             let path = file.path;
-            let hash = file.state.and_then(|(modified, size)| {
-                let key = Store::hash_key(&path, modified, size);
-                let hash = match known.get(&key) {
-                    Some(hash) => hash.clone(),
-                    None => self.read(&path).ok()?.1,
-                };
-                hashes.push((path.clone(), modified, size, hash.clone()));
-                Some(hash)
-            });
+            // The server would give a note with such a name the path of a table.
+            let is_ambiguous = is_table(strip_extension(&path)) && !is_table(&path);
+            let hash = file
+                .state
+                .filter(|_| !is_ambiguous)
+                .and_then(|(modified, size)| {
+                    let key = Store::hash_key(&path, modified, size);
+                    let hash = match known.get(&key) {
+                        Some(hash) => hash.clone(),
+                        None => self.read(&path).ok()?.1,
+                    };
+                    hashes.push((path.clone(), modified, size, hash.clone()));
+                    Some(hash)
+                });
             files.insert(path.clone(), LocalFile { path, hash });
         }
         self.store.save_hashes(&hashes)?;
@@ -378,8 +383,9 @@ impl<R: Remote> Engine<'_, R> {
                 pass.is_unsettled = true;
                 return Ok(false);
             }
-            let stem = format!("{} {CONFLICT_MARK}", strip_extension(&file.path));
-            Some((self.vault.place(&stem, &text)?, hash))
+            let (stem, extension) = split_extension(&file.path);
+            let path = format!("{stem} {CONFLICT_MARK}{extension}");
+            Some((self.vault.place(&path, &text)?, hash))
         };
         match self
             .vault
@@ -775,11 +781,18 @@ mod tests {
         b.sync(&remote);
         a.put("n.md", "from a");
         b.put("n.md", "from b");
+        a.put("t.base", "views: 1");
+        b.put("t.base", "views: 2");
         a.sync(&remote);
         let report = b.sync(&remote);
-        assert_eq!(report.conflicts, ["n (conflict).md"]);
+        assert_eq!(report.conflicts, ["n (conflict).md", "t (conflict).base"]);
         a.sync(&remote);
-        let expected = pairs(&[("n (conflict).md", "from b"), ("n.md", "from a")]);
+        let expected = pairs(&[
+            ("n (conflict).md", "from b"),
+            ("n.md", "from a"),
+            ("t (conflict).base", "views: 2"),
+            ("t.base", "views: 1"),
+        ]);
         assert_eq!(a.files(), expected);
         assert_eq!(b.files(), expected);
     }
@@ -864,8 +877,9 @@ mod tests {
         a.sync(&remote);
         fs::write(a.folder.path().join("n.md"), [0xff, 0xfe]).unwrap();
         a.put("zero.md", "a\0b");
+        a.put("table.base.md", "text");
         let report = a.sync(&remote);
-        assert_eq!(report.skipped, ["n.md", "zero.md"]);
+        assert_eq!(report.skipped, ["n.md", "table.base.md", "zero.md"]);
         assert_eq!(remote.notes.borrow().len(), 1);
     }
 

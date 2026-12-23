@@ -1,0 +1,73 @@
+import { Dialog } from "@/components/Dialog";
+import { formatColumn, type Property } from "@/lib/expressions";
+import { texts } from "@/lib/messages";
+import { PRIMARY_BUTTON } from "@/lib/styles";
+import {
+  isTitle,
+  type KnownProperty,
+  labelOf,
+  listProperties,
+} from "@/lib/table-data";
+
+/** Properties of the dialog with the columns. */
+interface ColumnsDialogProps {
+  columns: Property[];
+  known: KnownProperty[];
+  labels: Map<string, string>;
+  onChange: (columns: Property[]) => void;
+  onClose: () => void;
+}
+
+/** Dialog that shows and hides the columns of a view. */
+export function ColumnsDialog({
+  columns,
+  known,
+  labels,
+  onChange,
+  onClose,
+}: ColumnsDialogProps) {
+  const isEqual = (first: Property, second: Property) =>
+    (isTitle(first) && isTitle(second)) ||
+    formatColumn(first).toLowerCase() === formatColumn(second).toLowerCase();
+  const options = listProperties(known);
+  const others = columns.filter(
+    (column) => !options.some((option) => isEqual(option, column)),
+  );
+  return (
+    <Dialog title={texts.columns} onClose={onClose}>
+      <ul className="mt-4 max-h-96 space-y-1 overflow-y-auto p-1">
+        {[...options, ...others].map((option, index) => {
+          const isShown = columns.some((column) => isEqual(column, option));
+          return (
+            <li key={formatColumn(option)}>
+              <label className="flex items-center gap-3">
+                <input
+                  type="checkbox"
+                  autoFocus={index === 0}
+                  checked={isShown}
+                  disabled={isShown && columns.length === 1}
+                  onChange={() =>
+                    onChange(
+                      isShown
+                        ? columns.filter((column) => !isEqual(column, option))
+                        : [...columns, option],
+                    )
+                  }
+                  className="size-4 accent-foreground"
+                />
+                {labelOf(option, labels)}
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+      <button
+        type="button"
+        onClick={onClose}
+        className={`mt-5 ${PRIMARY_BUTTON}`}
+      >
+        {texts.close}
+      </button>
+    </Dialog>
+  );
+}

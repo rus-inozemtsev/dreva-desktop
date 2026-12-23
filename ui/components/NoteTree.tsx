@@ -1,5 +1,6 @@
 import { TreeButton } from "@/components/TreeButton";
 import type { DroppedItem } from "@/lib/drag";
+import { isTable } from "@/lib/paths";
 import type { Contents, Folder, NoteSummary } from "@/lib/types";
 
 /** Folders and notes of one parent. */
@@ -12,7 +13,7 @@ interface Branch {
 export type Branches = Map<string | null, Branch>;
 
 /** Groups the contents of the opened folder by their parents. */
-export function groupByParent({ folders, notes }: Contents): Branches {
+export function groupByParent({ folders, notes, tables }: Contents): Branches {
   const branches: Branches = new Map();
   const branchOf = (parent: string | null) => {
     const branch = branches.get(parent) ?? { folders: [], notes: [] };
@@ -22,7 +23,7 @@ export function groupByParent({ folders, notes }: Contents): Branches {
   for (const folder of folders) {
     branchOf(folder.parentId).folders.push(folder);
   }
-  for (const note of notes) {
+  for (const note of [...tables, ...notes]) {
     branchOf(note.folderId).notes.push(note);
   }
   return branches;
@@ -100,6 +101,15 @@ export function NoteTree({ parentId = null, ...tree }: NoteTreeProps) {
             isCurrent={tree.noteId === note.id}
             onSelect={() => tree.onOpenNote(note.id)}
           >
+            {isTable(note.id) && (
+              <svg
+                viewBox="0 0 12 12"
+                aria-hidden="true"
+                className="size-3 shrink-0 fill-none stroke-current text-muted"
+              >
+                <path d="M1 1.5h10v9H1zM1 4.5h10M5 4.5v6" />
+              </svg>
+            )}
             <span className="truncate">{note.title}</span>
           </TreeButton>
         </li>

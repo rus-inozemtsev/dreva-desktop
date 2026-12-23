@@ -12,6 +12,7 @@ mod callback;
 mod config;
 mod error;
 mod http;
+mod index;
 mod keychain;
 mod links;
 mod notes;
@@ -41,6 +42,7 @@ use tauri_plugin_global_shortcut::{
 
 use crate::{
     error::AppError,
+    index::{Index, KnownProperty, Query, Rows},
     sync::runner::{Signal, Status as SyncStatus, Syncer},
     vault::{Contents, Found, Note, Vault},
 };
@@ -87,6 +89,10 @@ struct OpenedVault {
 /// Folder that is open now.
 #[derive(Default)]
 pub struct CurrentVault(Mutex<Option<OpenedVault>>);
+
+/// Index of the open folder with the path of the folder.
+#[derive(Default)]
+struct CurrentIndex(Mutex<Option<(PathBuf, Index)>>);
 
 /// True if the window with all notes had the focus before the window for a new note.
 #[derive(Default)]
@@ -315,6 +321,49 @@ async fn create_note(
 ) -> Result<String, AppError> {
     let vault = state.get()?;
     run(move || vault.create(&folder, &title, &content)).await
+}
+
+/// Creates a table and returns its path.
+#[tauri::command]
+async fn create_table(
+    state: State<'_, CurrentVault>,
+    folder: String,
+    title: String,
+    content: String,
+) -> Result<String, AppError> {
+    let vault = state.get()?;
+    run(move || vault.create_table(&folder, &title, &content)).await
+}
+
+/// Runs an action with the index of the open folder after it is made equal to the files.
+fn with_index<T>(
+    app: &AppHandle,
+    action: impl FnOnce(&Index) -> Result<T, AppError>,
+) -> Result<T, AppError> {
+    let vault = app.state::<CurrentVault>().get()?;
+    let state = app.state::<CurrentIndex>();
+    let mut current = state.0.lock().unwrap_or_else(PoisonError::into_inner);
+    if current.as_ref().is_none_or(|(root, _)| *root != vault.root) {
+        let folder = app.path().app_cache_dir().map_err(AppError::other)?;
+        let name = &vault::hash(vault.root.as_os_str().as_encoded_bytes())[..32];
+        let path = folder.join("index").join(format!("{name}.sqlite"));
+        *current = Some((vault.root.clone(), Index::open(&path)?));
+    }
+    let (_, index) = current.as_mut().ok_or(AppError::NoFolder)?;
+    index.refresh(&vault)?;
+    action(index)
+}
+
+/// Returns the notes of a table.
+#[tauri::command]
+async fn query_notes(app: AppHandle, query: Query) -> Result<Rows, AppError> {
+    run(move || with_index(&app, |index| index.query(&query))).await
+}
+
+/// Returns the properties that occur in the notes.
+#[tauri::command]
+async fn list_properties(app: AppHandle) -> Result<Vec<KnownProperty>, AppError> {
+    run(move || with_index(&app, Index::properties)).await
 }
 
 /// Creates a folder and returns its path.
@@ -549,6 +598,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(CurrentVault::default())
+        .manage(CurrentIndex::default())
         .manage(WasActive::default())
         .menu(build_menu)
         .on_menu_event(|app, event| {
@@ -574,6 +624,9 @@ fn main() {
             read_note,
             write_note,
             create_note,
+            create_table,
+            query_notes,
+            list_properties,
             create_folder,
             count_link_updates,
             move_item,

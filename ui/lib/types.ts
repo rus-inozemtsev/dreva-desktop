@@ -18,6 +18,7 @@ export interface NoteSummary {
 export interface Contents {
   folders: Folder[];
   notes: NoteSummary[];
+  tables: NoteSummary[];
   /** Paths of the pictures. */
   pictures: string[];
 }

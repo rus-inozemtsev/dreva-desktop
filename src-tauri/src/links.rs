@@ -8,6 +8,9 @@ use unicode_normalization::UnicodeNormalization;
 /// Extension of a file with a note.
 const EXTENSION: &str = ".md";
 
+/// Extension of a file with a table.
+const TABLE_EXTENSION: &str = ".base";
+
 /// Link between notes.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Link {
@@ -17,13 +20,34 @@ pub struct Link {
     pub range: Range<usize>,
 }
 
+/// Returns the text without the given extension.
+fn strip<'a>(path: &'a str, extension: &str) -> &'a str {
+    path.len()
+        .checked_sub(extension.len())
+        .and_then(|index| path.split_at_checked(index))
+        .filter(|(_, end)| end.eq_ignore_ascii_case(extension))
+        .map_or(path, |(start, _)| start)
+}
+
 /// Returns the text without the extension of a note.
 pub fn strip_extension(path: &str) -> &str {
-    path.len()
-        .checked_sub(EXTENSION.len())
-        .and_then(|index| path.split_at_checked(index))
-        .filter(|(_, end)| end.eq_ignore_ascii_case(EXTENSION))
-        .map_or(path, |(start, _)| start)
+    strip(path, EXTENSION)
+}
+
+/// Returns true if the path has the extension of a table.
+pub fn is_table(path: &str) -> bool {
+    strip(path, TABLE_EXTENSION).len() < path.len()
+}
+
+/// Divides a path into the part before the extension and the extension. A path without an extension belongs to a note.
+pub fn split_extension(path: &str) -> (&str, &str) {
+    for extension in [EXTENSION, TABLE_EXTENSION] {
+        let stem = strip(path, extension);
+        if stem.len() < path.len() {
+            return (stem, extension);
+        }
+    }
+    (path, EXTENSION)
 }
 
 /// Returns true if the path has the extension of a note.
@@ -45,7 +69,7 @@ fn normalize(path: &str) -> String {
 }
 
 /// Blanks the inline code of a line and keeps the length of the line.
-fn mask_code(line: &str) -> Vec<u8> {
+pub fn mask_code(line: &str) -> Vec<u8> {
     let mut bytes = line.as_bytes().to_vec();
     let mut start = 0;
     while let Some(open) = line[start..].find('`').map(|index| start + index) {
@@ -106,12 +130,8 @@ fn find_in_line(line: &str, offset: usize, links: &mut Vec<Link>) {
     }
 }
 
-/// Finds the links of a text.
-///
-/// - skips blocks of code
-/// - skips inline code
-pub fn find(text: &str) -> Vec<Link> {
-    let mut links = Vec::new();
+/// Calls the function for each line outside blocks of code, with the position of the line in the text.
+pub fn visit_lines(text: &str, mut visit: impl FnMut(&str, usize)) {
     let mut offset = 0;
     let mut fence: Option<(char, usize)> = None;
     for line in text.split_inclusive('\n') {
@@ -129,10 +149,19 @@ pub fn find(text: &str) -> Vec<Link> {
             None if is_fence && !(mark == '`' && trimmed[length..].contains('`')) => {
                 fence = Some((mark, length));
             }
-            None => find_in_line(line, offset, &mut links),
+            None => visit(line, offset),
         }
         offset += line.len();
     }
+}
+
+/// Finds the links of a text.
+///
+/// - skips blocks of code
+/// - skips inline code
+pub fn find(text: &str) -> Vec<Link> {
+    let mut links = Vec::new();
+    visit_lines(text, |line, offset| find_in_line(line, offset, &mut links));
     links
 }
 

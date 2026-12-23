@@ -28,12 +28,28 @@ A notes app that works with a folder of Markdown files. Open any folder, for exa
 | `⌃⌥G`           | Edits the selected folder                     |
 | `⌃⌥D`           | Moves the selected folder to the Trash        |
 | `⌃⌥U`           | Copies the note to the account                |
+| `⌃⌥T`           | Creates a table                               |
+| `⌃⌥I`           | Shows the conditions of the table             |
+| `⌃⌥C`           | Chooses the columns of the table              |
 | `⌃⌥S`           | Opens the state of the sync                   |
 | `⌃⌥V`           | Checks for updates and installs them          |
 | `⇧⌘L`           | Signs in or out                               |
 | `⌘/`            | Shows the key combinations                    |
 | `↑` `↓` `←` `→` | Move through the list, open and close folders |
+| `↩` in a cell   | Changes the cell or opens the note            |
+| `⌥←` `⌥→`       | Move a column from its header                 |
 | `[[`            | Suggests notes for a link                     |
+
+## Tables
+
+A table shows the notes that satisfy its conditions, with their properties as columns. It is a `.base` file in the format of [Obsidian Bases](https://obsidian.md/help/bases/syntax), so both apps can open it.
+
+- Conditions and orders use the YAML properties, the tags, the folder, the size and the dates of the files.
+- A click on a header changes the order. A changed cell writes only its property to the note, the rest of the file stays.
+- The app reads `and`, `or`, `not`, comparisons, `contains`, `containsAny`, `containsAll`, `startsWith`, `endsWith`, `isEmpty`, `file.hasTag`, `file.inFolder`, `file.hasProperty`, `date`, `now` and `today`.
+- If the app cannot calculate a condition, it says so and shows no notes. Formulas, summaries, cards and groups are not shown, but stay in the file.
+
+The properties are in an SQLite index in `~/Library/Caches/by.plotno.dreva/index`. The app updates it from the changed files and builds it again if it is missing.
 
 ## Quick note
 
@@ -54,7 +70,7 @@ The sync is off until you turn it on for the opened folder with `⌃⌥S`. It ke
 - If a note has changed in two places, the server text stays in the note and the local text goes to a new note with `(conflict)` in its name.
 - A changed note wins over its deletion on another device. Notes that were deleted on another device go to the Trash.
 - If many notes disappear at once, the sync stops and asks what to do.
-- Only `.md` files are synchronized, up to 500,000 characters each. Pictures, other files and empty folders stay on the Mac.
+- Only `.md` and `.base` files are synchronized, up to 500,000 characters each. Pictures, other files and empty folders stay on the Mac.
 - The notes are stored on the server without end-to-end encryption.
 
 The state of the sync is an SQLite database in `~/Library/Application Support/by.plotno.dreva/sync`. It holds paths, versions and hashes, not the texts. The app synchronizes after changes and every 30 seconds.

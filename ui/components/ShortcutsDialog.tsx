@@ -16,6 +16,8 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
       text: texts.shortcuts[name],
     })),
     { keys: "↑ ↓ ← →", text: texts.shortcuts.arrows },
+    { keys: "↑ ↓ ← → ↩", text: texts.shortcuts.cells },
+    { keys: "⌥← ⌥→", text: texts.shortcuts.moveColumn },
     { keys: "[[", text: texts.shortcuts.link },
     { keys: "⌥Tab", text: texts.shortcuts.buttons },
   ];

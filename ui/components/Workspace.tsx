@@ -19,6 +19,8 @@ import { groupByParent, NoteTree } from "@/components/NoteTree";
 import { NoteView } from "@/components/NoteView";
 import { ShortcutsDialog } from "@/components/ShortcutsDialog";
 import { SyncDialog } from "@/components/SyncDialog";
+import { TableView } from "@/components/TableView";
+import { NEW_TABLE } from "@/lib/base-file";
 import { allowDrop, type DroppedItem, readDrop } from "@/lib/drag";
 import { loadContents } from "@/lib/folder";
 import { moveFocus } from "@/lib/list-keys";
@@ -37,6 +39,7 @@ import {
   deriveTitle,
   fileName,
   isInside,
+  isTable,
   joinPath,
   movedPath,
   titleOf,
@@ -80,9 +83,11 @@ export function Workspace({
   const [contents, setContents] = useState<Contents>({
     folders: [],
     notes: [],
+    tables: [],
     pictures: [],
   });
   const [session, setSession] = useState<NoteSession | null>(null);
+  const [table, setTable] = useState<string | null>(null);
   const [selectedFolder, setSelectedFolder] = useState<string | null>(null);
   const [form, setForm] = useState<{ folder?: Folder } | null>(null);
   const [notice, setNotice] = useState("");
@@ -97,10 +102,12 @@ export function Workspace({
   const searchRef = useRef<HTMLInputElement>(null);
   const latestOpening = useRef(0);
 
-  const noteId = useSyncExternalStore(
+  const sessionPath = useSyncExternalStore(
     session?.subscribe ?? subscribeToNothing,
     () => session?.getSnapshot().path ?? null,
   );
+  /** Path of the open note or table. */
+  const noteId = table ?? sessionPath;
   const branches = useMemo(() => groupByParent(contents), [contents]);
   const folder = contents.folders.find(({ id }) => id === selectedFolder);
   const folderId = folder?.id ?? null;
@@ -132,7 +139,9 @@ export function Workspace({
     run(async () => {
       latestOpening.current += 1;
       const opening = latestOpening.current;
-      const next = path === null ? null : await openSession(path);
+      const isOpeningTable = path !== null && isTable(path);
+      const next =
+        path === null || isOpeningTable ? null : await openSession(path);
       if (opening !== latestOpening.current) {
         return;
       }
@@ -140,6 +149,7 @@ export function Workspace({
         void closeSession(session);
       }
       setSession(next);
+      setTable(isOpeningTable ? path : null);
       if (path === null) {
         localStorage.removeItem(`${NOTE_KEY}${root}`);
       } else {
@@ -157,6 +167,18 @@ export function Workspace({
       });
       setSearch("");
       setIsEditing(true);
+      setContents(await loadContents());
+      await open(path);
+    });
+
+  const createTable = () =>
+    run(async () => {
+      const path = await invoke<string>("create_table", {
+        folder: folderId ?? "",
+        title: texts.tableTitle,
+        content: NEW_TABLE,
+      });
+      setSearch("");
       setContents(await loadContents());
       await open(path);
     });
@@ -200,6 +222,7 @@ export function Workspace({
     setSelectedFolder((current) => current && movedPath(current, from, to));
     if (noteId) {
       const path = movedPath(noteId, from, to);
+      setTable((current) => current && path);
       localStorage.setItem(`${NOTE_KEY}${root}`, path);
       openFolders.reveal(path);
     }
@@ -213,6 +236,7 @@ export function Workspace({
         await trashItem(path);
         if (noteId && isInside(noteId, path)) {
           setSession(null);
+          setTable(null);
           localStorage.removeItem(`${NOTE_KEY}${root}`);
         }
         await refresh();
@@ -291,6 +315,7 @@ export function Workspace({
   useShortcuts({
     search: () => searchRef.current?.select(),
     newNote: () => void createNote(texts.newNote, folderId),
+    newTable: () => void createTable(),
     newFolder: () => setForm({}),
     editFolder: () => folder && setForm({ folder }),
     removeFolder,
@@ -489,6 +514,13 @@ export function Workspace({
                 >
                   {texts.newFolder}
                 </button>
+                <button
+                  type="button"
+                  onClick={() => void createTable()}
+                  className={TEXT_BUTTON}
+                >
+                  {texts.newTable}
+                </button>
                 {folder && (
                   <>
                     <button
@@ -513,13 +545,21 @@ export function Workspace({
         </aside>
 
         <main className="min-w-0 overflow-y-auto px-10 pt-3 pb-10">
-          <div className="mx-auto max-w-3xl">
+          <div className={`mx-auto ${table ? "max-w-6xl" : "max-w-3xl"}`}>
             {message && (
               <p role="status" className="mb-4 text-danger">
                 {message}
               </p>
             )}
-            {session && noteId ? (
+            {table ? (
+              <TableView
+                path={table}
+                contents={contents}
+                onOpen={(path) => void open(path)}
+                onMove={move}
+                onRemove={() => void remove(table, texts.deleteTable)}
+              />
+            ) : session && noteId ? (
               <NoteView
                 key={session.id}
                 root={root}
@@ -546,7 +586,9 @@ export function Workspace({
       {hasSync && (
         <SyncDialog
           status={sync.status}
-          conflicts={contents.notes.filter(({ title }) => isConflict(title))}
+          conflicts={[...contents.notes, ...contents.tables].filter(
+            ({ title }) => isConflict(title),
+          )}
           onEnable={async () => {
             if (!isSignedIn) {
               await signIn();

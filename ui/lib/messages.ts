@@ -1,3 +1,4 @@
+import type { Relation } from "@/lib/conditions";
 import type { ShortcutName } from "@/lib/shortcuts";
 
 /** Texts of the windows in one language. */
@@ -10,6 +11,7 @@ interface Messages {
   close: string;
   deleteFolder: string;
   deleteNote: string;
+  deleteTable: string;
   denied: string;
   draftHint: string;
   draftPlaceholder: string;
@@ -50,7 +52,13 @@ interface Messages {
   saving: string;
   search: string;
   shortcuts: Record<
-    ShortcutName | "arrows" | "buttons" | "capture" | "link",
+    | ShortcutName
+    | "arrows"
+    | "buttons"
+    | "capture"
+    | "cells"
+    | "link"
+    | "moveColumn",
     string
   >;
   signIn: string;
@@ -85,6 +93,37 @@ interface Messages {
   updateText: string;
   install: string;
   updateAnyway: string;
+  newTable: string;
+  tableTitle: string;
+  tableView: string;
+  filters: string;
+  allOf: string;
+  anyOf: string;
+  noneOf: string;
+  addFilter: string;
+  removeFilter: string;
+  columns: string;
+  property: string;
+  relation: string;
+  value: string;
+  yes: string;
+  no: string;
+  shown: string;
+  moreRows: string;
+  indexing: string;
+  noRows: string;
+  invalidTable: string;
+  invalidProperties: string;
+  noteBusy: string;
+  unsupported: string;
+  noFormulas: string;
+  noGroups: string;
+  everyView: string;
+  moveLeft: string;
+  moveRight: string;
+  tableChanged: string;
+  relations: Record<Relation, string>;
+  fileProperties: Record<string, string>;
   takeOther: string;
   title: string;
   toTrash: string;
@@ -114,6 +153,7 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     close: "Close",
     deleteFolder: "Move the folder with everything in it to the Trash?",
     deleteNote: "Move the note to the Trash?",
+    deleteTable: "Move the table to the Trash? The notes stay.",
     denied:
       "macOS does not allow access to this file. Check System Settings → Privacy & Security → Files and Folders.",
     draftHint: "⌃⌥⌘N opens this window from any app",
@@ -172,6 +212,11 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
       reveal: "Show in Finder",
       search: "Search",
       update: "Check for updates and install them",
+      newTable: "Create a table",
+      filters: "Conditions of the table",
+      columns: "Columns of the table",
+      moveColumn: "Move the column in its header",
+      cells: "Move between cells, Enter changes a cell or opens a note",
       sync: "Sync of the folder",
       toggleEditing: "Edit or read",
       upload: "Copy the note to the account",
@@ -213,6 +258,62 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     updateText: "The app will save your notes, install the update and restart.",
     install: "Install",
     updateAnyway: "Update without saving",
+    newTable: "New table",
+    tableTitle: "Table",
+    tableView: "View",
+    filters: "Filters",
+    allOf: "All conditions",
+    anyOf: "Any condition",
+    noneOf: "No condition",
+    addFilter: "Add a condition",
+    removeFilter: "Remove the condition",
+    columns: "Columns",
+    property: "Property",
+    relation: "Relation",
+    value: "Value",
+    yes: "Yes",
+    no: "No",
+    shown: "Shown",
+    moreRows: "Show more",
+    indexing: "Reading the properties of the notes…",
+    noRows: "No note satisfies the filters.",
+    invalidTable: "This file is not a valid table. It stays as it is.",
+    invalidProperties:
+      "The properties of this note are not valid YAML. Correct them in the note first.",
+    noteBusy: "The note has changes that are not saved. Open it first.",
+    unsupported:
+      "The app cannot calculate this condition yet, so the table is empty:",
+    noFormulas:
+      "Columns with formulas stay empty: the app does not calculate them yet.",
+    noGroups: "The groups of this view are shown as an order.",
+    everyView: "For every view:",
+    moveLeft: "Move left",
+    moveRight: "Move right",
+    tableChanged:
+      "Another app has changed the file. The table shows the new version, repeat your change.",
+    relations: {
+      equal: "is",
+      notEqual: "is not",
+      greater: "more than",
+      greaterOrEqual: "at least",
+      less: "less than",
+      lessOrEqual: "at most",
+      contains: "contains",
+      notContains: "does not contain",
+      isEmpty: "is empty",
+      isFilled: "is filled",
+    },
+    fileProperties: {
+      basename: "Name",
+      name: "File name",
+      path: "Path",
+      folder: "Folder",
+      ext: "Extension",
+      size: "Size",
+      ctime: "Created",
+      mtime: "Changed",
+      tags: "Tags",
+    },
     takeOther: "Take the file",
     title: "Note title",
     toTrash: "Move to Trash",
@@ -240,6 +341,7 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     close: "Закрыць",
     deleteFolder: "Перанесці папку з усім змесцівам у сметніцу?",
     deleteNote: "Перанесці нататку ў сметніцу?",
+    deleteTable: "Перанесці табліцу ў сметніцу? Нататкі застануцца.",
     denied:
       "macOS не дае доступу да гэтага файла. Праверце Сістэмныя налады → Прыватнасць і бяспека → Файлы і папкі.",
     draftHint: "⌃⌥⌘N адкрывае гэта акно з любой праграмы",
@@ -300,6 +402,11 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
       reveal: "Паказаць у Finder",
       search: "Пошук",
       update: "Праверыць і ўсталяваць абнаўленні",
+      newTable: "Стварыць табліцу",
+      filters: "Умовы табліцы",
+      columns: "Калонкі табліцы",
+      moveColumn: "Перасунуць калонку ў яе загалоўку",
+      cells: "Рух па ячэйках, Enter мяняе ячэйку або адкрывае нататку",
       sync: "Сінк папкі",
       toggleEditing: "Правіць або чытаць",
       upload: "Скапіяваць нататку ў акаўнт",
@@ -342,6 +449,61 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
       "Праграма захавае нататкі, усталюе абнаўленне і перазапусціцца.",
     install: "Усталяваць",
     updateAnyway: "Абнавіць без захавання",
+    newTable: "Новая табліца",
+    tableTitle: "Табліца",
+    tableView: "Выгляд",
+    filters: "Фільтры",
+    allOf: "Усе ўмовы",
+    anyOf: "Любая ўмова",
+    noneOf: "Ніводнай умовы",
+    addFilter: "Дадаць умову",
+    removeFilter: "Прыбраць умову",
+    columns: "Калонкі",
+    property: "Уласцівасць",
+    relation: "Суадносіны",
+    value: "Значэнне",
+    yes: "Так",
+    no: "Не",
+    shown: "Паказана",
+    moreRows: "Паказаць яшчэ",
+    indexing: "Чытаем уласцівасці нататак…",
+    noRows: "Ніводная нататка не адпавядае фільтрам.",
+    invalidTable: "Гэты файл не падобны да табліцы. Ён застаецца як ёсць.",
+    invalidProperties:
+      "Уласцівасці гэтай нататкі запісаныя з памылкай YAML. Спачатку выпраўце іх у нататцы.",
+    noteBusy: "У нататцы ёсць незахаваныя змены. Спачатку адкрыйце яе.",
+    unsupported:
+      "Гэту ўмову праграма пакуль не ўмее лічыць, таму табліца пустая:",
+    noFormulas: "Калонкі з формуламі пустыя: праграма іх пакуль не лічыць.",
+    noGroups: "Групы гэтага выгляду паказаныя як парадак.",
+    everyView: "Для ўсіх выглядаў:",
+    moveLeft: "Перасунуць улева",
+    moveRight: "Перасунуць управа",
+    tableChanged:
+      "Іншая праграма змяніла файл. Табліца паказвае новую версію, паўтарыце змену.",
+    relations: {
+      equal: "роўна",
+      notEqual: "не роўна",
+      greater: "больш за",
+      greaterOrEqual: "не менш за",
+      less: "менш за",
+      lessOrEqual: "не больш за",
+      contains: "змяшчае",
+      notContains: "не змяшчае",
+      isEmpty: "пуста",
+      isFilled: "запоўнена",
+    },
+    fileProperties: {
+      basename: "Назва",
+      name: "Імя файла",
+      path: "Шлях",
+      folder: "Папка",
+      ext: "Пашырэнне",
+      size: "Памер",
+      ctime: "Створана",
+      mtime: "Зменена",
+      tags: "Тэгі",
+    },
     takeOther: "Узяць тэкст з файла",
     title: "Назва нататкі",
     toTrash: "У сметніцу",
@@ -369,6 +531,7 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     close: "Закрыть",
     deleteFolder: "Переместить папку со всем содержимым в Корзину?",
     deleteNote: "Переместить заметку в Корзину?",
+    deleteTable: "Переместить таблицу в Корзину? Заметки останутся.",
     denied:
       "macOS не даёт доступа к этому файлу. Проверьте Системные настройки → Конфиденциальность и безопасность → Файлы и папки.",
     draftHint: "⌃⌥⌘N открывает это окно из любой программы",
@@ -429,6 +592,11 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
       reveal: "Показать в Finder",
       search: "Поиск",
       update: "Проверить и установить обновления",
+      newTable: "Создать таблицу",
+      filters: "Условия таблицы",
+      columns: "Колонки таблицы",
+      moveColumn: "Передвинуть колонку в её заголовке",
+      cells: "Движение по ячейкам, Enter меняет ячейку или открывает заметку",
       sync: "Синк папки",
       toggleEditing: "Править или читать",
       upload: "Скопировать заметку в аккаунт",
@@ -471,6 +639,61 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
       "Приложение сохранит заметки, установит обновление и перезапустится.",
     install: "Установить",
     updateAnyway: "Обновить без сохранения",
+    newTable: "Новая таблица",
+    tableTitle: "Таблица",
+    tableView: "Вид",
+    filters: "Фильтры",
+    allOf: "Все условия",
+    anyOf: "Любое условие",
+    noneOf: "Ни одного условия",
+    addFilter: "Добавить условие",
+    removeFilter: "Убрать условие",
+    columns: "Колонки",
+    property: "Свойство",
+    relation: "Отношение",
+    value: "Значение",
+    yes: "Да",
+    no: "Нет",
+    shown: "Показано",
+    moreRows: "Показать ещё",
+    indexing: "Читаем свойства заметок…",
+    noRows: "Ни одна заметка не подходит под фильтры.",
+    invalidTable: "Этот файл не похож на таблицу. Он остаётся как есть.",
+    invalidProperties:
+      "Свойства этой заметки записаны с ошибкой YAML. Сначала исправьте их в заметке.",
+    noteBusy: "В заметке есть несохранённые изменения. Сначала откройте её.",
+    unsupported:
+      "Это условие приложение пока не умеет считать, поэтому таблица пустая:",
+    noFormulas: "Колонки с формулами пустые: приложение их пока не считает.",
+    noGroups: "Группы этого вида показаны как порядок.",
+    everyView: "Для всех видов:",
+    moveLeft: "Передвинуть влево",
+    moveRight: "Передвинуть вправо",
+    tableChanged:
+      "Другая программа изменила файл. Таблица показывает новую версию, повторите изменение.",
+    relations: {
+      equal: "равно",
+      notEqual: "не равно",
+      greater: "больше",
+      greaterOrEqual: "не меньше",
+      less: "меньше",
+      lessOrEqual: "не больше",
+      contains: "содержит",
+      notContains: "не содержит",
+      isEmpty: "пусто",
+      isFilled: "заполнено",
+    },
+    fileProperties: {
+      basename: "Название",
+      name: "Имя файла",
+      path: "Путь",
+      folder: "Папка",
+      ext: "Расширение",
+      size: "Размер",
+      ctime: "Создано",
+      mtime: "Изменено",
+      tags: "Теги",
+    },
     takeOther: "Взять текст из файла",
     title: "Название заметки",
     toTrash: "В Корзину",

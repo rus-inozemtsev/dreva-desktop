@@ -46,6 +46,7 @@ const MAX_RESULTS: usize = 100;
 pub struct Contents {
     pub folders: Vec<String>,
     pub notes: Vec<String>,
+    pub tables: Vec<String>,
     pub pictures: Vec<String>,
 }
 
@@ -108,12 +109,13 @@ fn join(folder: &str, name: &str) -> String {
     }
 }
 
-/// Returns the path of a note by its path without the extension, with a number after the first attempt.
-fn numbered(stem: &str, number: usize) -> String {
+/// Returns the path of a file, with a number after the first attempt. A path without an extension belongs to a note.
+fn numbered(path: &str, number: usize) -> String {
+    let (stem, extension) = links::split_extension(path);
     if number == 1 {
-        format!("{stem}.md")
+        format!("{stem}{extension}")
     } else {
-        format!("{stem} {number}.md")
+        format!("{stem} {number}{extension}")
     }
 }
 
@@ -250,6 +252,7 @@ impl Vault {
         for paths in [
             &mut contents.folders,
             &mut contents.notes,
+            &mut contents.tables,
             &mut contents.pictures,
         ] {
             paths.sort_by_cached_key(|path| links::strip_extension(path).to_lowercase());
@@ -280,6 +283,8 @@ impl Vault {
                 continue;
             } else if links::is_note(&name) {
                 contents.notes.push(path);
+            } else if links::is_table(&name) {
+                contents.tables.push(path);
             } else if name
                 .rsplit_once('.')
                 .is_some_and(|(_, end)| PICTURES.contains(&end.to_lowercase().as_str()))
@@ -289,17 +294,32 @@ impl Vault {
         }
     }
 
-    /// Lists all files with notes. Unlike the list, fails if a part of the folder cannot be read.
+    /// Lists all files with notes and tables. Unlike the list, fails if a part of the folder cannot be read.
     ///
     /// - includes the files that iCloud Drive keeps only on its servers
     pub fn scan(&self) -> Result<Vec<ScannedFile>, AppError> {
         let mut files = Vec::new();
-        self.scan_folder("", &mut files)?;
+        self.scan_folder("", true, &mut files)?;
         Ok(files)
     }
 
+    /// Lists the files with notes and tables. Skips the folders that cannot be read.
+    pub fn scan_readable(&self) -> Vec<ScannedFile> {
+        let mut files = Vec::new();
+        if let Err(error) = self.scan_folder("", false, &mut files) {
+            eprintln!("Failed to read the folder: {error:?}");
+        }
+        files
+    }
+
     /// Adds the files of a folder and its subfolders to the list.
-    fn scan_folder(&self, folder: &str, files: &mut Vec<ScannedFile>) -> Result<(), AppError> {
+    fn scan_folder(
+        &self,
+        folder: &str,
+        is_strict: bool,
+        files: &mut Vec<ScannedFile>,
+    ) -> Result<(), AppError> {
+        let is_scanned = |name: &str| links::is_note(name) || links::is_table(name);
         for entry in fs::read_dir(self.root.join(folder))? {
             let entry = entry?;
             let Ok(name) = entry.file_name().into_string() else {
@@ -308,7 +328,7 @@ impl Vault {
             if let Some(name) = name
                 .strip_prefix('.')
                 .and_then(|name| name.strip_suffix(CLOUD_EXTENSION))
-                .filter(|name| links::is_note(name))
+                .filter(|name| is_scanned(name))
             {
                 files.push(ScannedFile {
                     path: join(folder, name),
@@ -320,8 +340,11 @@ impl Vault {
             }
             let path = join(folder, &name);
             if entry.file_type()?.is_dir() {
-                self.scan_folder(&path, files)?;
-            } else if links::is_note(&name)
+                match self.scan_folder(&path, is_strict, files) {
+                    Err(error) if is_strict => return Err(error),
+                    _ => {}
+                }
+            } else if is_scanned(&name)
                 && let Ok(data) = fs::metadata(entry.path())
                 && data.is_file()
             {
@@ -430,15 +453,31 @@ impl Vault {
 
     /// Creates a note and returns its path. Adds a number to a taken name.
     pub fn create(&self, folder: &str, title: &str, content: &str) -> Result<String, AppError> {
+        self.create_file(folder, title, ".md", content)
+    }
+
+    /// Creates a table and returns its path. Adds a number to a taken name.
+    pub fn create_table(
+        &self,
+        folder: &str,
+        title: &str,
+        content: &str,
+    ) -> Result<String, AppError> {
+        self.create_file(folder, title, ".base", content)
+    }
+
+    /// Creates a file and returns its path. Adds a number to a taken name.
+    fn create_file(
+        &self,
+        folder: &str,
+        title: &str,
+        extension: &str,
+        content: &str,
+    ) -> Result<String, AppError> {
         check_name(title)?;
         let mut number = 1;
         loop {
-            let name = if number == 1 {
-                format!("{title}.md")
-            } else {
-                format!("{title} {number}.md")
-            };
-            let path = join(folder, &name);
+            let path = join(folder, &numbered(&format!("{title}{extension}"), number));
             match File::create_new(self.full_path(&path)?) {
                 Ok(mut file) => {
                     file.write_all(content.as_bytes())?;
@@ -505,7 +544,7 @@ impl Vault {
         let target = self.full_path(to)?;
         let name = links::file_name(to);
         if name != links::file_name(from) {
-            check_name(links::strip_extension(name))?;
+            check_name(links::split_extension(name).0)?;
         }
         if to.starts_with(&format!("{from}/")) {
             return Err(AppError::InvalidName);

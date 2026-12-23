@@ -2,8 +2,11 @@
  * @see https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize
  */
 
-/** Extension of a file with a note. */
-const EXTENSION = /\.md$/i;
+/** Extension of a file with a note or a table. */
+const EXTENSION = /\.(?:md|base)$/i;
+
+/** Extension of a file with a table. */
+const TABLE_EXTENSION = /\.base$/i;
 
 /** Characters that a name of a file cannot have, because links or file systems use them. */
 const RESERVED = /[[\]|#^/\\:\p{Cc}]/gu;
@@ -14,6 +17,11 @@ const MAX_DERIVED_LENGTH = 80;
 /** Returns the last part of a path. */
 export function fileName(path: string): string {
   return path.slice(path.lastIndexOf("/") + 1);
+}
+
+/** Returns true if a path leads to a table. */
+export function isTable(path: string): boolean {
+  return TABLE_EXTENSION.test(path);
 }
 
 /** Returns the folder of a path, or null at the top level. */
