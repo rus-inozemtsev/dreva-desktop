@@ -26,6 +26,9 @@ const MAX_SIZE: u64 = 10 * 1024 * 1024;
 /// Largest length of a name in bytes, with a reserve for the extension and a number.
 const MAX_NAME_LENGTH: usize = 240;
 
+/// End of the name of a file that iCloud Drive keeps only on its servers.
+const CLOUD_EXTENSION: &str = ".icloud";
+
 /// Characters that a new name cannot have, because links or file systems use them.
 const RESERVED: &[char] = &['[', ']', '|', '#', '^', '/', '\\', ':'];
 
@@ -68,6 +71,14 @@ struct CachedLinks {
     targets: Vec<String>,
 }
 
+/// File with a note, found by a scan of the folder.
+#[derive(Debug)]
+pub struct ScannedFile {
+    pub path: String,
+    /// Time of the last change and size. Nothing if the contents are not on this computer.
+    pub state: Option<(SystemTime, u64)>,
+}
+
 /// Folder with notes.
 pub struct Vault {
     pub root: PathBuf,
@@ -75,7 +86,7 @@ pub struct Vault {
 }
 
 /// Returns the hash of the contents of a file.
-fn hash(bytes: &[u8]) -> String {
+pub fn hash(bytes: &[u8]) -> String {
     Sha256::digest(bytes)
         .iter()
         .map(|byte| format!("{byte:02x}"))
@@ -94,6 +105,15 @@ fn join(folder: &str, name: &str) -> String {
         name.to_string()
     } else {
         format!("{folder}/{name}")
+    }
+}
+
+/// Returns the path of a note by its path without the extension, with a number after the first attempt.
+fn numbered(stem: &str, number: usize) -> String {
+    if number == 1 {
+        format!("{stem}.md")
+    } else {
+        format!("{stem} {number}.md")
     }
 }
 
@@ -146,7 +166,7 @@ fn replace(path: &Path, bytes: &[u8], version: &str) -> Result<(), AppError> {
 }
 
 /// Converts a text to the form in which the search compares it.
-fn fold(text: &str) -> String {
+pub fn fold(text: &str) -> String {
     text.nfc().collect::<String>().to_lowercase()
 }
 
@@ -266,6 +286,104 @@ impl Vault {
             {
                 contents.pictures.push(path);
             }
+        }
+    }
+
+    /// Lists all files with notes. Unlike the list, fails if a part of the folder cannot be read.
+    ///
+    /// - includes the files that iCloud Drive keeps only on its servers
+    pub fn scan(&self) -> Result<Vec<ScannedFile>, AppError> {
+        let mut files = Vec::new();
+        self.scan_folder("", &mut files)?;
+        Ok(files)
+    }
+
+    /// Adds the files of a folder and its subfolders to the list.
+    fn scan_folder(&self, folder: &str, files: &mut Vec<ScannedFile>) -> Result<(), AppError> {
+        for entry in fs::read_dir(self.root.join(folder))? {
+            let entry = entry?;
+            let Ok(name) = entry.file_name().into_string() else {
+                continue;
+            };
+            if let Some(name) = name
+                .strip_prefix('.')
+                .and_then(|name| name.strip_suffix(CLOUD_EXTENSION))
+                .filter(|name| links::is_note(name))
+            {
+                files.push(ScannedFile {
+                    path: join(folder, name),
+                    state: None,
+                });
+            }
+            if name.starts_with('.') {
+                continue;
+            }
+            let path = join(folder, &name);
+            if entry.file_type()?.is_dir() {
+                self.scan_folder(&path, files)?;
+            } else if links::is_note(&name)
+                && let Ok(data) = fs::metadata(entry.path())
+                && data.is_file()
+            {
+                files.push(ScannedFile {
+                    path,
+                    state: Some((data.modified()?, data.len())),
+                });
+            }
+        }
+        Ok(())
+    }
+
+    /// Reads the exact text of a note.
+    pub fn read_exact(&self, path: &str) -> Result<String, AppError> {
+        read_text(&self.item_path(path)?)
+    }
+
+    /// Replaces the exact text of a note. Fails if the file differs from the given version.
+    pub fn replace_exact(&self, path: &str, text: &str, version: &str) -> Result<(), AppError> {
+        replace(&self.item_path(path)?, text.as_bytes(), version)
+    }
+
+    /// Creates a note with its folders and returns its path. Adds a number to a taken name.
+    pub fn place(&self, stem: &str, text: &str) -> Result<String, AppError> {
+        let mut number = 1;
+        loop {
+            let path = numbered(stem, number);
+            match self.restore(&path, text) {
+                Ok(_) => return Ok(path),
+                Err(AppError::Exists) => number += 1,
+                Err(error) => return Err(error),
+            }
+        }
+    }
+
+    /// Moves a note, creates the folders of its new path and returns the path. Adds a number to a taken name.
+    pub fn relocate(&self, path: &str, stem: &str) -> Result<String, AppError> {
+        let source = self.item_path(path)?;
+        let mut number = 1;
+        loop {
+            let new_path = numbered(stem, number);
+            let target = self.full_path(&new_path)?;
+            if let Some(folder) = target.parent() {
+                fs::create_dir_all(folder)?;
+            }
+            if fs::symlink_metadata(&target).is_err() || is_same(&source, &target) {
+                fs::rename(&source, &target)?;
+                self.remove_empty_folders(path);
+                return Ok(new_path);
+            }
+            number += 1;
+        }
+    }
+
+    /// Removes the folders around a path that have no files.
+    pub fn remove_empty_folders(&self, path: &str) {
+        let mut folder = Path::new(path).parent();
+        while let Some(path) = folder.filter(|path| !path.as_os_str().is_empty()) {
+            if fs::remove_dir(self.root.join(path)).is_err() {
+                break;
+            }
+            folder = path.parent();
         }
     }
 

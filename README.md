@@ -4,7 +4,7 @@ A notes app that works with a folder of Markdown files. Open any folder, for exa
 
 ## Files
 
-- The files in the folder are the only source of the notes. The app keeps no copy or database of its own.
+- The files in the folder are the only source of the notes. The app keeps no copy of them.
 - The app shows the changes that other programs make. If a file and the text in the editor have both changed, the app asks which one to keep, or keeps both.
 - A save changes only the text of the note. Line breaks, dates of creation, tags of Finder and other attributes stay.
 - Deleted notes and folders go to the Trash. A folder goes there with all files inside it.
@@ -28,6 +28,8 @@ A notes app that works with a folder of Markdown files. Open any folder, for exa
 | `⌃⌥G`           | Edits the selected folder                     |
 | `⌃⌥D`           | Moves the selected folder to the Trash        |
 | `⌃⌥U`           | Copies the note to the account                |
+| `⌃⌥S`           | Opens the state of the sync                   |
+| `⌃⌥V`           | Checks for updates and installs them          |
 | `⇧⌘L`           | Signs in or out                               |
 | `⌘/`            | Shows the key combinations                    |
 | `↑` `↓` `←` `→` | Move through the list, open and close folders |
@@ -42,7 +44,24 @@ The note becomes a file in the opened folder. The first line becomes its name. `
 
 ## Account
 
-An account is optional. With it, the app can copy a note to [dreva.plotno.by](https://dreva.plotno.by), only when you ask. It signs in through the browser with OAuth and PKCE, and the refresh token is in the keychain. The app does not synchronize the folder with the account yet.
+An account is optional. With it, the app can copy a note to [dreva.plotno.by](https://dreva.plotno.by), only when you ask. It signs in through the browser with OAuth and PKCE, and the refresh token is in the keychain.
+
+## Sync
+
+The sync is off until you turn it on for the opened folder with `⌃⌥S`. It keeps the folder and the notes of the account equal on all your devices.
+
+- At the start, the notes of the folder and of the account are joined. Nothing is deleted.
+- If a note has changed in two places, the server text stays in the note and the local text goes to a new note with `(conflict)` in its name.
+- A changed note wins over its deletion on another device. Notes that were deleted on another device go to the Trash.
+- If many notes disappear at once, the sync stops and asks what to do.
+- Only `.md` files are synchronized, up to 500,000 characters each. Pictures, other files and empty folders stay on the Mac.
+- The notes are stored on the server without end-to-end encryption.
+
+The state of the sync is an SQLite database in `~/Library/Application Support/by.plotno.dreva/sync`. It holds paths, versions and hashes, not the texts. The app synchronizes after changes and every 30 seconds.
+
+## Updates
+
+The app checks for a new version at launch and every 6 hours, shows a button in the header and installs the version when you agree. `Check for Updates…` in the menu does it at once. The app accepts only archives that are signed with the update key.
 
 ## Development
 
@@ -71,7 +90,7 @@ cargo clippy --all-targets -- -D warnings && cargo test
 
 ## Release
 
-The release uses the Developer ID certificate in the login keychain and the variables `APPLE_SIGNING_IDENTITY`, `APPLE_API_ISSUER`, `APPLE_API_KEY` and `APPLE_API_KEY_PATH` from `~/.tauri/sontsa-desktop.env`.
+The release uses the Developer ID certificate in the login keychain and the variables `APPLE_SIGNING_IDENTITY`, `APPLE_API_ISSUER`, `APPLE_API_KEY`, `APPLE_API_KEY_PATH`, `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` from `~/.tauri/dreva-desktop.env`. Keep a copy of the update key: without it, installed apps cannot be updated.
 
 1. Change `version` in `package.json` and `src-tauri/Cargo.toml` and commit it.
 2. Run `bun release:build`. It builds, signs and notarizes the app.

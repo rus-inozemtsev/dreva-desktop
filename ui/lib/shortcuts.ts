@@ -34,6 +34,8 @@ export const SHORTCUTS = {
   removeFolder: { code: "KeyD", key: "D", modifiers: "control-option" },
   openFolder: { code: "KeyO", key: "O", modifiers: "command" },
   upload: { code: "KeyU", key: "U", modifiers: "control-option" },
+  sync: { code: "KeyS", key: "S", modifiers: "control-option" },
+  update: { code: "KeyV", key: "V", modifiers: "control-option" },
   account: { code: "KeyL", key: "L", modifiers: "shift-command" },
   help: { code: "Slash", key: "/", modifiers: "command" },
 } as const satisfies Record<string, Shortcut>;

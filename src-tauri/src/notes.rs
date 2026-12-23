@@ -1,14 +1,9 @@
 //! @see https://github.com/rus-inozemtsev/dreva#api
-//! @see https://docs.rs/ureq/latest/ureq/struct.RequestBuilder.html
 
 use serde::Serialize;
+use ureq::http::Method;
 
-use crate::{
-    account,
-    config::DREVA_URL,
-    error::AppError,
-    http::{CLIENT, convert_error},
-};
+use crate::{api, error::AppError};
 
 /// New note.
 #[derive(Serialize)]
@@ -17,38 +12,25 @@ struct NewNote<'a> {
     content: &'a str,
 }
 
-/// Sends a note to the service and returns the status of the answer.
-fn send(note: &NewNote) -> Result<u16, AppError> {
-    let token = account::access_token()?;
-    CLIENT
-        .post(format!("{DREVA_URL}/api/notes"))
-        .header("authorization", format!("Bearer {token}"))
-        .send_json(note)
-        .map(|answer| answer.status().as_u16())
-        .map_err(convert_error)
-}
-
 /// Creates a note in the account of the user.
-///
-/// - sends the text to the service
-/// - repeats the request with a new access token if the service rejects the current one
 pub fn create(title: &str, content: &str) -> Result<(), AppError> {
-    let note = NewNote { title, content };
-    let mut status = send(&note)?;
-    if status == 401 {
-        account::expire_access_token();
-        status = send(&note)?;
-    }
-    match status {
-        201 => Ok(()),
-        401 => Err(AppError::SignedOut),
-        status => Err(AppError::Failed(format!("note status {status}"))),
+    let answer = api::call(
+        Method::POST,
+        "/notes",
+        None,
+        Some(&NewNote { title, content }),
+    )?;
+    if answer.status() == 201 {
+        Ok(())
+    } else {
+        Err(api::unexpected(&answer))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::account;
 
     #[test]
     #[ignore = "needs the service and an auth server that signs in without a user"]

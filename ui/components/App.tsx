@@ -23,6 +23,7 @@ export function App() {
   const [root, setRoot] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [newVersion, setNewVersion] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingQuestion | null>(null);
 
   /** Asks the user a question and waits for the answer. */
@@ -65,6 +66,45 @@ export function App() {
     }
   };
 
+  /**
+   * Installs a new version.
+   *
+   * - looks for a new version if none is known
+   * - asks the user and saves the notes
+   * - installs the version and restarts the app
+   */
+  const update = async () => {
+    if (pending) {
+      return;
+    }
+    setError("");
+    try {
+      const version =
+        newVersion ?? (await invoke<string | null>("find_update"));
+      setNewVersion(version);
+      if (!version) {
+        setError(texts.upToDate);
+        return;
+      }
+      const isAccepted = await ask({
+        title: `${texts.updateTitle}: ${version}`,
+        text: texts.updateText,
+        confirm: texts.install,
+      });
+      if (isAccepted && (await canLeave(texts.updateAnyway))) {
+        setError(texts.updating);
+        await invoke("install_update");
+      }
+    } catch (cause) {
+      setError(errorText(cause));
+    }
+  };
+
+  const requestUpdate = useEffectEvent(async () => {
+    await invoke("show_notes");
+    await update();
+  });
+
   const quit = useEffectEvent(async () => {
     if (!pending && (await canLeave(texts.quitAnyway))) {
       await invoke("quit");
@@ -75,8 +115,17 @@ export function App() {
     invoke<string | null>("restore_folder")
       .then(setRoot, () => setError(texts.folderGone))
       .finally(() => setIsLoading(false));
-    const unlisten = listen("quit-requested", () => void quit());
-    return () => void unlisten.then((stop) => stop());
+    invoke<string | null>("find_update").then(setNewVersion, () => undefined);
+    const listeners = [
+      listen("quit-requested", () => void quit()),
+      listen("update-requested", () => void requestUpdate()),
+      listen<string>("update-found", ({ payload }) => setNewVersion(payload)),
+    ];
+    return () => {
+      for (const unlisten of listeners) {
+        void unlisten.then((stop) => stop());
+      }
+    };
   }, []);
 
   if (isLoading) {
@@ -92,6 +141,8 @@ export function App() {
           root={root}
           error={error}
           ask={ask}
+          newVersion={newVersion}
+          onUpdate={() => void update()}
           onChooseFolder={() => void chooseFolder()}
         />
       )}

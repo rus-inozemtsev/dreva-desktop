@@ -59,6 +59,32 @@ interface Messages {
   signedIn: string;
   signedOut: string;
   signingIn: string;
+  sync: string;
+  syncOff: string;
+  syncOn: string;
+  stopSync: string;
+  syncing: string;
+  synced: string;
+  syncWaits: string;
+  syncFailed: string;
+  syncOffline: string;
+  syncNow: string;
+  syncAbout: string;
+  syncDone: string;
+  syncConflicts: string;
+  syncSkipped: string;
+  syncDeletions: string;
+  syncDelete: string;
+  syncRestore: string;
+  otherAccount: string;
+  signedOutSync: string;
+  update: string;
+  updating: string;
+  upToDate: string;
+  updateTitle: string;
+  updateText: string;
+  install: string;
+  updateAnyway: string;
   takeOther: string;
   title: string;
   toTrash: string;
@@ -145,6 +171,8 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
       rename: "Rename the note",
       reveal: "Show in Finder",
       search: "Search",
+      update: "Check for updates and install them",
+      sync: "Sync of the folder",
       toggleEditing: "Edit or read",
       upload: "Copy the note to the account",
     },
@@ -154,6 +182,37 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     signedIn: "You are signed in",
     signedOut: "You are signed out",
     signingIn: "Finish the sign-in in the browser",
+    sync: "Sync",
+    syncOff: "Sync is off",
+    syncOn: "Turn on sync",
+    stopSync: "Turn off sync",
+    syncing: "Syncing…",
+    synced: "Synced",
+    syncWaits: "Sync needs you",
+    syncFailed: "Sync failed",
+    syncOffline: "Offline",
+    syncNow: "Sync now",
+    syncAbout:
+      "Notes in this folder and in your account will be joined and stay the same on all your devices. Nothing is deleted at the start. Pictures and other files are not synced yet. The notes are stored on our server without end-to-end encryption.",
+    syncDone: "The folder and the account are the same.",
+    syncConflicts:
+      "Changed in two places. Your text is in these notes, the text from the server is in the originals:",
+    syncSkipped:
+      "Not synced: the file is not a text, is too large or has a name that the server does not accept:",
+    syncDeletions:
+      "Many notes have disappeared. Files that would go to the Trash / notes that would be deleted from the account:",
+    syncDelete: "Delete them everywhere",
+    syncRestore: "Bring them back",
+    otherAccount:
+      "This folder was synced with another account. Turn sync off and on again to use the current one.",
+    signedOutSync: "Sign in to continue the sync.",
+    update: "Update to",
+    updating: "Installing the update. The app will restart…",
+    upToDate: "This is the latest version.",
+    updateTitle: "A new version is ready",
+    updateText: "The app will save your notes, install the update and restart.",
+    install: "Install",
+    updateAnyway: "Update without saving",
     takeOther: "Take the file",
     title: "Note title",
     toTrash: "Move to Trash",
@@ -240,6 +299,8 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
       rename: "Змяніць назву",
       reveal: "Паказаць у Finder",
       search: "Пошук",
+      update: "Праверыць і ўсталяваць абнаўленні",
+      sync: "Сінк папкі",
       toggleEditing: "Правіць або чытаць",
       upload: "Скапіяваць нататку ў акаўнт",
     },
@@ -249,6 +310,38 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     signedIn: "Вы ўвайшлі",
     signedOut: "Вы выйшлі",
     signingIn: "Завяршыце ўваход у браўзеры",
+    sync: "Сінк",
+    syncOff: "Сінк выключаны",
+    syncOn: "Уключыць сінк",
+    stopSync: "Выключыць сінк",
+    syncing: "Сінхранізуем…",
+    synced: "Сінхранізавана",
+    syncWaits: "Сінк чакае вас",
+    syncFailed: "Сінк не атрымаўся",
+    syncOffline: "Без сувязі",
+    syncNow: "Сінхранізаваць",
+    syncAbout:
+      "Нататкі з гэтай папкі і з акаўнта аб’яднаюцца і будуць аднолькавыя на ўсіх вашых прыладах. На пачатку нічога не выдаляецца. Малюнкі і іншыя файлы пакуль не сінхранізуюцца. Нататкі ляжаць на нашым серверы без скразнога шыфравання.",
+    syncDone: "Папка і акаўнт аднолькавыя.",
+    syncConflicts:
+      "Змененыя ў двух месцах. Ваш тэкст у гэтых нататках, тэкст з сервера ў арыгіналах:",
+    syncSkipped:
+      "Не сінхранізаваныя: файл не тэкст, занадта вялікі або мае назву, якую сервер не прымае:",
+    syncDeletions:
+      "Знікла шмат нататак. Файлаў пойдзе ў сметніцу / нататак будзе выдалена з акаўнта:",
+    syncDelete: "Выдаліць усюды",
+    syncRestore: "Вярнуць",
+    otherAccount:
+      "Гэтую папку сінхранізавалі з іншым акаўнтам. Выключыце сінк і ўключыце зноў, каб узяць цяперашні.",
+    signedOutSync: "Увайдзіце, каб працягнуць сінк.",
+    update: "Абнавіць да",
+    updating: "Усталёўваем абнаўленне. Праграма перазапусціцца…",
+    upToDate: "Гэта апошняя версія.",
+    updateTitle: "Ёсць новая версія",
+    updateText:
+      "Праграма захавае нататкі, усталюе абнаўленне і перазапусціцца.",
+    install: "Усталяваць",
+    updateAnyway: "Абнавіць без захавання",
     takeOther: "Узяць тэкст з файла",
     title: "Назва нататкі",
     toTrash: "У сметніцу",
@@ -335,6 +428,8 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
       rename: "Изменить название",
       reveal: "Показать в Finder",
       search: "Поиск",
+      update: "Проверить и установить обновления",
+      sync: "Синк папки",
       toggleEditing: "Править или читать",
       upload: "Скопировать заметку в аккаунт",
     },
@@ -344,6 +439,38 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     signedIn: "Вы вошли",
     signedOut: "Вы вышли",
     signingIn: "Завершите вход в браузере",
+    sync: "Синк",
+    syncOff: "Синк выключен",
+    syncOn: "Включить синк",
+    stopSync: "Выключить синк",
+    syncing: "Синхронизируем…",
+    synced: "Синхронизировано",
+    syncWaits: "Синк ждёт вас",
+    syncFailed: "Синк не удался",
+    syncOffline: "Нет связи",
+    syncNow: "Синхронизировать",
+    syncAbout:
+      "Заметки из этой папки и из аккаунта объединятся и будут одинаковыми на всех ваших устройствах. В начале ничего не удаляется. Картинки и другие файлы пока не синхронизируются. Заметки лежат на нашем сервере без сквозного шифрования.",
+    syncDone: "Папка и аккаунт одинаковые.",
+    syncConflicts:
+      "Изменены в двух местах. Ваш текст в этих заметках, текст с сервера в оригиналах:",
+    syncSkipped:
+      "Не синхронизированы: файл не текст, слишком большой или с названием, которое сервер не принимает:",
+    syncDeletions:
+      "Пропало много заметок. Файлов уйдёт в Корзину / заметок удалится из аккаунта:",
+    syncDelete: "Удалить везде",
+    syncRestore: "Вернуть",
+    otherAccount:
+      "Эту папку синхронизировали с другим аккаунтом. Выключите синк и включите снова, чтобы взять текущий.",
+    signedOutSync: "Войдите, чтобы продолжить синк.",
+    update: "Обновить до",
+    updating: "Устанавливаем обновление. Приложение перезапустится…",
+    upToDate: "Это последняя версия.",
+    updateTitle: "Есть новая версия",
+    updateText:
+      "Приложение сохранит заметки, установит обновление и перезапустится.",
+    install: "Установить",
+    updateAnyway: "Обновить без сохранения",
     takeOther: "Взять текст из файла",
     title: "Название заметки",
     toTrash: "В Корзину",
@@ -371,6 +498,7 @@ const ERRORS = [
   "notFound",
   "notText",
   "offline",
+  "otherAccount",
   "signInCancelled",
   "unsaved",
 ] as const;

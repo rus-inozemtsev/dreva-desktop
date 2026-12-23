@@ -18,6 +18,7 @@ import { FolderDialog, type FolderValues } from "@/components/FolderDialog";
 import { groupByParent, NoteTree } from "@/components/NoteTree";
 import { NoteView } from "@/components/NoteView";
 import { ShortcutsDialog } from "@/components/ShortcutsDialog";
+import { SyncDialog } from "@/components/SyncDialog";
 import { allowDrop, type DroppedItem, readDrop } from "@/lib/drag";
 import { loadContents } from "@/lib/folder";
 import { moveFocus } from "@/lib/list-keys";
@@ -42,6 +43,7 @@ import {
 } from "@/lib/paths";
 import { describeShortcut, useShortcuts } from "@/lib/shortcuts";
 import { FIELD, PRIMARY_BUTTON, TEXT_BUTTON } from "@/lib/styles";
+import { describeSync, isConflict, useSync } from "@/lib/sync";
 import type { Contents, Folder, FoundNote } from "@/lib/types";
 import { useDebounced } from "@/lib/use-debounced";
 
@@ -57,6 +59,9 @@ interface WorkspaceProps {
   root: string;
   error: string;
   ask: (question: Question) => Promise<boolean | null>;
+  /** Number of a new version of the app. */
+  newVersion: string | null;
+  onUpdate: () => void;
   onChooseFolder: () => void;
 }
 
@@ -68,6 +73,8 @@ export function Workspace({
   root,
   error,
   ask,
+  newVersion,
+  onUpdate,
   onChooseFolder,
 }: WorkspaceProps) {
   const [contents, setContents] = useState<Contents>({
@@ -84,6 +91,8 @@ export function Workspace({
   const [isEditing, setIsEditing] = useState(false);
   const [hasHelp, setHasHelp] = useState(false);
   const [isSignedIn, setIsSignedIn] = useState(false);
+  const [hasSync, setHasSync] = useState(false);
+  const sync = useSync();
   const openFolders = useOpenFolders();
   const searchRef = useRef<HTMLInputElement>(null);
   const latestOpening = useRef(0);
@@ -288,6 +297,8 @@ export function Workspace({
     openFolder: onChooseFolder,
     account: () => void toggleAccount(),
     help: () => setHasHelp(true),
+    sync: () => setHasSync(true),
+    update: onUpdate,
   });
 
   const start = useEffectEvent(async () => {
@@ -360,12 +371,25 @@ export function Workspace({
         >
           {fileName(root)}
         </button>
+        <span data-tauri-drag-region className="flex-1" />
+        {newVersion && (
+          <button type="button" onClick={onUpdate} className={TEXT_BUTTON}>
+            {texts.update} {newVersion}
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setHasHelp(true)}
-          className={`ml-auto ${TEXT_BUTTON}`}
+          className={TEXT_BUTTON}
         >
           {texts.keyboard} {describeShortcut("help")}
+        </button>
+        <button
+          type="button"
+          onClick={() => setHasSync(true)}
+          className={TEXT_BUTTON}
+        >
+          {describeSync(sync.status)}
         </button>
         <button
           type="button"
@@ -507,7 +531,9 @@ export function Workspace({
                 onCreate={createLinked}
                 onMove={move}
                 onRemove={() => void remove(noteId, texts.deleteNote)}
-                onUpload={() => void upload()}
+                onUpload={
+                  sync.status.state === "off" ? () => void upload() : undefined
+                }
               />
             ) : (
               <p className="text-muted">{texts.empty}</p>
@@ -517,6 +543,31 @@ export function Workspace({
       </div>
 
       {hasHelp && <ShortcutsDialog onClose={() => setHasHelp(false)} />}
+      {hasSync && (
+        <SyncDialog
+          status={sync.status}
+          conflicts={contents.notes.filter(({ title }) => isConflict(title))}
+          onEnable={async () => {
+            if (!isSignedIn) {
+              await signIn();
+              setNotice("");
+            }
+            await sync.enable();
+          }}
+          onSignIn={async () => {
+            await signIn();
+            setNotice("");
+            await sync.run(false);
+          }}
+          onDisable={sync.disable}
+          onRun={sync.run}
+          onOpen={(path) => {
+            setHasSync(false);
+            void open(path);
+          }}
+          onClose={() => setHasSync(false)}
+        />
+      )}
       {form && (
         <FolderDialog
           folders={contents.folders}

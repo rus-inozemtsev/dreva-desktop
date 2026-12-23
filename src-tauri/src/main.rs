@@ -7,6 +7,7 @@
 //! @see https://ss64.com/mac/open.html
 
 mod account;
+mod api;
 mod callback;
 mod config;
 mod error;
@@ -15,6 +16,8 @@ mod keychain;
 mod links;
 mod notes;
 mod settings;
+mod sync;
+mod updates;
 mod vault;
 mod watch;
 
@@ -38,7 +41,7 @@ use tauri_plugin_global_shortcut::{
 
 use crate::{
     error::AppError,
-    settings::Settings,
+    sync::runner::{Signal, Status as SyncStatus, Syncer},
     vault::{Contents, Found, Note, Vault},
 };
 
@@ -56,6 +59,12 @@ const CAPTURE_ITEM: &str = "capture";
 
 /// Event about a change of the files in the folder.
 const CHANGED_EVENT: &str = "folder-changed";
+
+/// Identifier of the menu item that looks for a new version.
+const UPDATE_ITEM: &str = "update";
+
+/// Event about a request to find and install a new version.
+const UPDATE_EVENT: &str = "update-requested";
 
 /// Event about a request to quit the app.
 const QUIT_EVENT: &str = "quit-requested";
@@ -77,7 +86,7 @@ struct OpenedVault {
 
 /// Folder that is open now.
 #[derive(Default)]
-struct CurrentVault(Mutex<Option<OpenedVault>>);
+pub struct CurrentVault(Mutex<Option<OpenedVault>>);
 
 /// True if the window with all notes had the focus before the window for a new note.
 #[derive(Default)]
@@ -85,7 +94,7 @@ struct WasActive(Mutex<bool>);
 
 impl CurrentVault {
     /// Returns the open folder.
-    fn get(&self) -> Result<Arc<Vault>, AppError> {
+    pub fn get(&self) -> Result<Arc<Vault>, AppError> {
         let current = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         let opened = current.as_ref().ok_or(AppError::NoFolder)?;
         Ok(Arc::clone(&opened.vault))
@@ -145,6 +154,7 @@ fn open_vault(app: &AppHandle, path: &Path) -> Result<PathBuf, AppError> {
         if let Err(error) = handle.emit(CHANGED_EVENT, ()) {
             eprintln!("Failed to report a change: {error}");
         }
+        handle.state::<Syncer>().send(Signal::Changed);
     })
     .inspect_err(|error| eprintln!("Failed to watch the folder: {error:?}"))
     .ok();
@@ -258,8 +268,8 @@ async fn choose_folder(window: WebviewWindow) -> Result<Option<PathBuf>, AppErro
 async fn open_folder(app: AppHandle, path: PathBuf) -> Result<PathBuf, AppError> {
     run(move || {
         let root = open_vault(&app, &path)?;
-        let folder = Some(root.clone());
-        settings::store(&app, &Settings { folder })?;
+        settings::change(&app, |settings| settings.folder = Some(root.clone()))?;
+        app.state::<Syncer>().send(Signal::Run);
         Ok(root)
     })
     .await
@@ -411,6 +421,39 @@ async fn sign_out() -> Result<(), AppError> {
     run(account::sign_out).await
 }
 
+/// Returns the state of the synchronization.
+#[tauri::command]
+fn get_sync_status(syncer: State<'_, Syncer>) -> SyncStatus {
+    syncer.status()
+}
+
+/// Starts to synchronize the open folder with the account. Joins their notes and deletes nothing.
+#[tauri::command]
+async fn enable_sync(app: AppHandle) -> Result<(), AppError> {
+    run(move || sync::runner::enable(&app)).await
+}
+
+/// Stops the synchronization. The notes stay in the folder and in the account.
+#[tauri::command]
+async fn disable_sync(app: AppHandle) -> Result<(), AppError> {
+    run(move || {
+        settings::change(&app, |settings| settings.synced_folder = None)?;
+        app.state::<Syncer>().send(Signal::Run);
+        Ok(())
+    })
+    .await
+}
+
+/// Synchronizes the folder now.
+#[tauri::command]
+fn sync_now(syncer: State<'_, Syncer>, allows_deletions: bool) {
+    syncer.send(if allows_deletions {
+        Signal::Allow
+    } else {
+        Signal::Run
+    });
+}
+
 /// Hides the window for a new note.
 #[tauri::command]
 fn hide(app: AppHandle) -> Result<(), AppError> {
@@ -429,6 +472,18 @@ fn show_notes(app: AppHandle) -> Result<(), AppError> {
     Ok(())
 }
 
+/// Returns the number of a new version if there is one.
+#[tauri::command]
+async fn find_update(app: AppHandle) -> Result<Option<String>, AppError> {
+    run(move || updates::find(&app)).await
+}
+
+/// Installs the new version and restarts the app.
+#[tauri::command]
+async fn install_update(app: AppHandle) -> Result<(), AppError> {
+    run(move || updates::install(&app)).await
+}
+
 /// Quits the app after the window has saved the notes.
 #[tauri::command]
 fn quit(app: AppHandle) {
@@ -439,6 +494,7 @@ fn quit(app: AppHandle) {
 fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let separator = PredefinedMenuItem::separator(app)?;
     let quit = MenuItem::with_id(app, QUIT_ITEM, "Quit Dreva", true, Some("Cmd+Q"))?;
+    let update = MenuItem::with_id(app, UPDATE_ITEM, "Check for Updates…", true, None::<&str>)?;
     let capture = MenuItem::with_id(app, CAPTURE_ITEM, "Quick Note", true, None::<&str>)?;
     Menu::with_items(
         app,
@@ -449,6 +505,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
                 true,
                 &[
                     &PredefinedMenuItem::about(app, None, Some(AboutMetadata::default()))?,
+                    &update,
                     &separator,
                     &PredefinedMenuItem::hide(app, None)?,
                     &PredefinedMenuItem::hide_others(app, None)?,
@@ -490,12 +547,17 @@ fn main() {
     tauri::Builder::default()
         .plugin(Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(CurrentVault::default())
         .manage(WasActive::default())
         .menu(build_menu)
         .on_menu_event(|app, event| {
             if event.id() == CAPTURE_ITEM {
                 toggle_capture(app);
+            } else if event.id() == UPDATE_ITEM {
+                if let Err(error) = app.emit_to(MAIN_WINDOW, UPDATE_EVENT, ()) {
+                    eprintln!("Failed to ask the window to check for updates: {error}");
+                }
             } else if event.id() == QUIT_ITEM
                 && let Err(error) = app.emit_to(MAIN_WINDOW, QUIT_EVENT, ())
             {
@@ -523,6 +585,12 @@ fn main() {
             upload_note,
             sign_in,
             sign_out,
+            get_sync_status,
+            enable_sync,
+            disable_sync,
+            sync_now,
+            find_update,
+            install_update,
             hide,
             show_notes,
             quit
@@ -541,6 +609,8 @@ fn main() {
             }
         })
         .setup(|app| {
+            app.manage(Syncer::start(app.handle().clone()));
+            updates::watch(app.handle().clone());
             let shortcut = get_shortcut();
             let registration =
                 app.global_shortcut()

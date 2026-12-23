@@ -6,12 +6,14 @@ use std::{fmt, io};
 use serde::{Serialize, Serializer};
 
 /// Reason why an action failed.
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum AppError {
     /// The user is not signed in.
     SignedOut,
     /// The user did not finish the sign-in.
     SignInCancelled,
+    /// The folder is synchronized with another account.
+    OtherAccount,
     /// The service cannot be reached.
     Offline,
     /// No folder with notes is open.
@@ -56,6 +58,7 @@ impl Serialize for AppError {
         serializer.serialize_str(match self {
             Self::SignedOut => "signedOut",
             Self::SignInCancelled => "signInCancelled",
+            Self::OtherAccount => "otherAccount",
             Self::Offline => "offline",
             Self::NoFolder => "noFolder",
             Self::NotFound => "notFound",

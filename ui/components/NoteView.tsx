@@ -42,7 +42,8 @@ interface NoteViewProps {
   /** Renames or moves the note. Returns false if the user cancels it. */
   onMove: (from: string, to: string) => Promise<boolean>;
   onRemove: () => void;
-  onUpload: () => void;
+  /** Copies the note to the account. Absent if the folder is synchronized. */
+  onUpload?: () => void;
 }
 
 /** Properties of a message with buttons. */
@@ -214,9 +215,11 @@ export function NoteView({
         <button type="button" onClick={reveal} className={TEXT_BUTTON}>
           {texts.reveal}
         </button>
-        <button type="button" onClick={onUpload} className={TEXT_BUTTON}>
-          {texts.upload}
-        </button>
+        {onUpload && (
+          <button type="button" onClick={onUpload} className={TEXT_BUTTON}>
+            {texts.upload}
+          </button>
+        )}
         <button type="button" onClick={onRemove} className={TEXT_BUTTON}>
           {texts.remove}
         </button>

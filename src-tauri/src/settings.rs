@@ -1,6 +1,10 @@
 //! @see https://docs.rs/tauri/latest/tauri/path/struct.PathResolver.html
 
-use std::{fs, path::PathBuf};
+use std::{
+    fs,
+    path::PathBuf,
+    sync::{Mutex, PoisonError},
+};
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
@@ -16,7 +20,12 @@ const FILE_NAME: &str = "settings.json";
 pub struct Settings {
     /// Folder that was open last.
     pub folder: Option<PathBuf>,
+    /// Folder that is synchronized with the account.
+    pub synced_folder: Option<PathBuf>,
 }
+
+/// Prevents parallel changes of the settings.
+static CHANGE: Mutex<()> = Mutex::new(());
 
 /// Returns the path of the file with the settings.
 fn file_path(app: &AppHandle) -> Result<PathBuf, AppError> {
@@ -33,8 +42,16 @@ pub fn load(app: &AppHandle) -> Settings {
         .unwrap_or_default()
 }
 
+/// Changes the settings and saves them.
+pub fn change(app: &AppHandle, change: impl FnOnce(&mut Settings)) -> Result<(), AppError> {
+    let _guard = CHANGE.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut settings = load(app);
+    change(&mut settings);
+    store(app, &settings)
+}
+
 /// Saves the settings.
-pub fn store(app: &AppHandle, settings: &Settings) -> Result<(), AppError> {
+fn store(app: &AppHandle, settings: &Settings) -> Result<(), AppError> {
     let path = file_path(app)?;
     if let Some(folder) = path.parent() {
         fs::create_dir_all(folder)?;
