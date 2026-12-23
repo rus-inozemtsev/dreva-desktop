@@ -1,0 +1,104 @@
+/**
+ * @see https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_flexible_box_layout
+ */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  margin: 0;
+  background: #fff7ed;
+  color: #0a0a0a;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+  cursor: default;
+  user-select: none;
+}
+
+header {
+  display: flex;
+  justify-content: flex-end;
+  gap: 16px;
+  padding: 7px 20px;
+}
+
+button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+header button {
+  padding: 0;
+  color: #525252;
+  font-size: 13px;
+}
+
+header button:hover,
+header button:focus-visible {
+  outline: none;
+  color: #0a0a0a;
+  text-decoration: underline;
+}
+
+form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+textarea {
+  flex: 1;
+  padding: 8px 20px;
+  border: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 17px;
+  resize: none;
+}
+
+textarea::placeholder {
+  color: #737373;
+}
+
+footer {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 20px 16px;
+}
+
+footer p {
+  flex: 1;
+  margin: 0;
+  color: #525252;
+  font-size: 13px;
+}
+
+footer p.error {
+  color: #b91c1c;
+}
+
+#save {
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: #0a0a0a;
+  color: #fff7ed;
+  font-weight: 600;
+}
+
+#save:focus-visible {
+  outline: 3px solid #0a0a0a4d;
+}
+
+#save:disabled {
+  opacity: 0.4;
+}
