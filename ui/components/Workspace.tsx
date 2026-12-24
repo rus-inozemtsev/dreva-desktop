@@ -1,3 +1,6 @@
+/**
+ * @see https://react.dev/reference/react/useEffect
+ */
 import { type KeyboardEvent, useEffect } from "react";
 import { CreateButton } from "@/components/CreateButton";
 import { CreateTools } from "@/components/CreateTools";
@@ -17,11 +20,13 @@ import { WindowHeader } from "~/components/WindowHeader";
 import { texts } from "~/lib/messages";
 import { chooseFolder } from "~/lib/open-folder";
 import { describeSync, syncStatus } from "~/lib/sync";
+import { closeList, LIST_BUTTON, openList } from "~/lib/list-panel";
 import { dialog, isListOpen, root } from "~/lib/window-stores";
 
 /** Header of the window with the opened folder and the state of the synchronization. */
 function Header() {
   const folder = useStore(root) ?? "";
+  const isOpen = useStore(isListOpen);
   const sync = useStore(syncStatus);
   const openKeys = useShortcutText("openFolder");
   return (
@@ -30,7 +35,9 @@ function Header() {
         type="button"
         aria-label={texts.menu}
         title={texts.menu}
-        onClick={() => isListOpen.set(!isListOpen.get())}
+        id={LIST_BUTTON}
+        aria-expanded={isOpen}
+        onClick={isOpen ? closeList : openList}
         className="ui-button ui-button-quiet ui-button-icon ml-1 size-7 lg:hidden"
       >
         <Icon name="menu" />
@@ -65,7 +72,7 @@ function Sidebar() {
   /** Closes the panel if there is no search that the key clears first. */
   const handleKeys = (event: KeyboardEvent) => {
     if (event.key === "Escape" && !searchText.get()) {
-      isListOpen.set(false);
+      closeList();
     }
   };
 
@@ -74,7 +81,7 @@ function Sidebar() {
       {isOpen && (
         <div
           aria-hidden="true"
-          onClick={() => isListOpen.set(false)}
+          onClick={closeList}
           className="absolute inset-0 z-10 bg-foreground/30 lg:hidden"
         />
       )}
@@ -98,7 +105,7 @@ function Sidebar() {
           }
           toolbar={
             <>
-              <div className="-mr-1 flex items-center">
+              <div className="flex items-center">
                 <h2 className="mr-auto truncate px-2 text-sm text-muted">
                   {texts.notes}
                 </h2>
@@ -117,7 +124,6 @@ function Sidebar() {
 /** Notes of the opened folder: the list and the open file. */
 export function Workspace() {
   const file = useStore(openFile);
-  const isTable = file?.session === null;
 
   useEffect(() => isListOpen.set(false), [file]);
 
@@ -127,9 +133,7 @@ export function Workspace() {
       <div className="relative flex min-h-0 flex-1">
         <Sidebar />
         <main className="min-w-0 flex-1 overflow-y-auto px-4 pt-1 pb-24 lg:px-10">
-          <div
-            className={`mx-auto flex min-h-full flex-col ${isTable ? "" : "max-w-text"}`}
-          >
+          <div className="flex min-h-full flex-col">
             <FileView
               empty={
                 <EmptyState text={texts.emptyTitle} texts={texts} isMain />

@@ -3,13 +3,13 @@
  */
 import { invoke } from "@tauri-apps/api/core";
 import { addActions } from "@/lib/actions";
-import { SEARCH_FIELD } from "@/lib/element-ids";
 import { type FileAction, fileActions } from "@/lib/file-actions";
 import { uploadNote } from "~/lib/account-actions";
+import { openList } from "~/lib/list-panel";
 import { texts } from "~/lib/messages";
 import { showError } from "~/lib/open-folder";
 import { syncStatus } from "~/lib/sync";
-import { dialog, isListOpen } from "~/lib/window-stores";
+import { dialog } from "~/lib/window-stores";
 
 /** Action that shows the open file in Finder. */
 const REVEAL: FileAction = {
@@ -28,15 +28,6 @@ const UPLOAD: FileAction = {
   run: uploadNote,
 };
 
-/** Shows the list in a narrow window and selects the text of the search. */
-function search(): void {
-  isListOpen.set(true);
-  setTimeout(() => {
-    const field = document.getElementById(SEARCH_FIELD) as HTMLInputElement;
-    field.select();
-  });
-}
-
 /** Offers a copy to the account only while the folder is not synchronized. */
 function updateFileActions(): void {
   const isOff = syncStatus.get().state === "off";
@@ -48,7 +39,7 @@ export function addMacActions(): () => void {
   addActions({
     openSettings: () => dialog.set("settings"),
     openShortcuts: () => dialog.set("keys"),
-    search,
+    search: openList,
     sync: () => dialog.set("sync"),
   });
   updateFileActions();

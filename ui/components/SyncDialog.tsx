@@ -1,3 +1,6 @@
+/**
+ * @see https://react.dev/reference/react/useState
+ */
 import { useState } from "react";
 import { Dialog } from "@/components/Dialog";
 import { useContents } from "@/lib/contents";
@@ -86,7 +89,10 @@ export function SyncDialog() {
       ? [texts.signIn, resume]
       : status.state === "off"
         ? [texts.syncOn, enable]
-        : [texts.syncNow, () => runSync(false)];
+        : [
+            status.state === "failed" ? texts.retry : texts.syncNow,
+            () => runSync(false),
+          ];
 
   return (
     <Dialog
@@ -136,7 +142,7 @@ export function SyncDialog() {
           autoFocus
           disabled={isBusy}
           onClick={() => void run(action)}
-          className="ui-button ui-button-primary"
+          className={`ui-button ${report?.deletions ? "ui-button-secondary" : "ui-button-primary"}`}
         >
           {label}
         </button>
@@ -144,7 +150,7 @@ export function SyncDialog() {
           <button
             type="button"
             onClick={() => void run(() => runSync(true))}
-            className="ui-button ui-button-quiet"
+            className="ui-button ui-button-danger"
           >
             {texts.syncDelete}
           </button>

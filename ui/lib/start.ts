@@ -6,15 +6,15 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { restoreFolders } from "@/lib/open-folders";
 import { notice, question, stage } from "@/lib/state";
-import {
-  currentNotes,
-  refresh,
-  scheduleRefresh,
-  setTexts,
-} from "@/lib/workspace";
+import { currentNotes, refresh, setTexts } from "@/lib/workspace";
 import { addMacActions } from "~/lib/mac-actions";
 import { texts, withKeys } from "~/lib/messages";
-import { canLeave, restoreFolder, showError } from "~/lib/open-folder";
+import {
+  canLeave,
+  followChanges,
+  restoreFolder,
+  showError,
+} from "~/lib/open-folder";
 import { refreshStatus } from "~/lib/status";
 import { watchSync } from "~/lib/sync";
 import { dialog, isStarted } from "~/lib/window-stores";
@@ -93,11 +93,7 @@ export function startWork(): () => void {
   const listeners = [
     listen("quit-requested", () => void quit()),
     listen("settings-requested", () => void showSettings()),
-    listen("folder-changed", () => {
-      if (isReady()) {
-        scheduleRefresh();
-      }
-    }),
+    listen("folder-changed", followChanges),
   ];
   window.addEventListener(
     "focus",
