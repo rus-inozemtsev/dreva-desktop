@@ -181,9 +181,9 @@ fn open_vault(app: &AppHandle, path: &Path) -> Result<PathBuf, AppError> {
     Ok(root)
 }
 
-/// Creates the hidden windows from the settings of the app.
+/// Creates the hidden windows from the settings of the app. Call it when the data that their commands read is ready.
 ///
-/// - runs when the data that the commands of the windows read is ready
+/// - builds a window for each entry of the settings
 fn create_windows(app: &AppHandle) -> tauri::Result<()> {
     for config in &app.config().app.windows {
         WebviewWindowBuilder::from_config(app, config)?.build()?;
