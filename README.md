@@ -71,7 +71,7 @@ The note becomes a file in the opened folder. The first line becomes its name. `
 
 ## Account
 
-An account is optional. With it, the app can copy a note to [dreva.plotno.by](https://dreva.plotno.by), only when you ask. It signs in through the browser with OAuth and PKCE, and the refresh token is in the keychain.
+An account is optional. With it, the app can copy a note to [dreva.plotno.by](https://dreva.plotno.by), only when you ask. It signs in through the browser with OAuth and PKCE, and the refresh token is in the keychain. The sign-in, the global shortcut and the installation come from [plotno-desktop](https://github.com/rus-inozemtsev/plotno-desktop), which all apps share.
 
 ## Sync
 

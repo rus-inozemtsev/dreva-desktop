@@ -8,13 +8,9 @@
 
 mod account;
 mod api;
-mod callback;
 mod config;
 mod error;
-mod http;
 mod index;
-mod installer;
-mod keychain;
 mod links;
 mod menu;
 mod messages;
@@ -37,6 +33,7 @@ use std::{
 };
 
 use notify::RecommendedWatcher;
+use plotno_desktop::{installer, shortcuts};
 use serde::Serialize;
 use tauri::{
     AppHandle, Emitter, Manager, RunEvent, State, WebviewWindow, WindowEvent, async_runtime,
@@ -46,7 +43,7 @@ use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_window_state::StateFlags;
 
 use crate::{
-    account::Profile,
+    account::{ACCOUNT, Profile},
     config::DREVA_URL,
     error::AppError,
     index::{Index, KnownProperty, Query, Rows},
@@ -289,11 +286,11 @@ fn shorten_path(path: &Path, home: Option<&Path>) -> String {
 async fn get_status(app: AppHandle) -> Result<Status, AppError> {
     run(move || {
         Ok(Status {
-            is_signed_in: account::is_signed_in(),
+            is_signed_in: ACCOUNT.is_signed_in().unwrap_or(false),
             profile: settings::load(&app).profile,
             server: DREVA_URL,
-            shortcut: shortcut::current_label(&app),
-            has_shortcut: shortcut::is_registered(&app),
+            shortcut: shortcuts::label(&app, shortcut::ID).unwrap_or_default(),
+            has_shortcut: shortcuts::is_registered(&app, shortcut::ID),
             is_launched_at_login: app.autolaunch().is_enabled().unwrap_or(false),
             version: app.package_info().version.to_string(),
             default_folder: default_folder(&app)
@@ -362,7 +359,7 @@ async fn delete_data(app: AppHandle) -> Result<(), AppError> {
         *vault.0.lock().unwrap_or_else(PoisonError::into_inner) = None;
         let index = app.state::<CurrentIndex>();
         *index.0.lock().unwrap_or_else(PoisonError::into_inner) = None;
-        if let Err(error) = account::sign_out() {
+        if let Err(error) = ACCOUNT.sign_out() {
             eprintln!("Failed to revoke the sign-in: {error:?}");
         }
         if app.autolaunch().is_enabled().unwrap_or(false) {
@@ -617,7 +614,7 @@ async fn upload_note(title: String, content: String) -> Result<(), AppError> {
 #[tauri::command]
 async fn sign_in(window: WebviewWindow) -> Result<(), AppError> {
     run(move || {
-        account::sign_in(open_url)?;
+        ACCOUNT.sign_in(TEXTS.language, open_url)?;
         let app = window.app_handle();
         sync::runner::save_profile(app);
         app.state::<Syncer>().send(Signal::Run);
@@ -630,11 +627,8 @@ async fn sign_in(window: WebviewWindow) -> Result<(), AppError> {
 #[tauri::command]
 async fn sign_out(app: AppHandle) -> Result<(), AppError> {
     run(move || {
-        let result = account::sign_out();
-        if !account::is_signed_in() {
-            sync::runner::forget_account(&app)?;
-        }
-        result
+        ACCOUNT.sign_out()?;
+        sync::runner::forget_account(&app)
     })
     .await
 }
@@ -704,7 +698,6 @@ const UPDATES: plotno_updater::Options = plotno_updater::Options {
 
 fn main() {
     plotno_updater::attach(tauri::Builder::default(), UPDATES)
-        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_autostart::init(
             MacosLauncher::LaunchAgent,
@@ -774,7 +767,7 @@ fn main() {
                 process::exit(0);
             }
             app.manage(Syncer::start(app.handle().clone()));
-            shortcut::start(app.handle());
+            shortcuts::start(app.handle(), &shortcut::OPTIONS)?;
             menu::create_tray(app.handle())?;
             if !env::args().any(|argument| argument == LOGIN_ARGUMENT) {
                 show_main(app.handle());

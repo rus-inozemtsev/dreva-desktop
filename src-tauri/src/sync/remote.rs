@@ -254,7 +254,7 @@ mod tests {
 
     use super::*;
     use crate::{
-        account,
+        account::ACCOUNT,
         sync::{engine::Engine, store::Store},
         vault::Vault,
     };
@@ -262,12 +262,13 @@ mod tests {
     #[test]
     #[ignore = "needs an empty service and an auth server that signs in without a user"]
     fn synchronizes_two_folders_through_the_service() {
-        account::sign_in(|page| {
-            let page = page.to_string();
-            std::thread::spawn(move || ureq::get(&page).call().unwrap());
-            Ok(())
-        })
-        .unwrap();
+        ACCOUNT
+            .sign_in("en", |page| {
+                let page = page.to_string();
+                std::thread::spawn(move || ureq::get(&page).call().unwrap());
+                Ok::<_, AppError>(())
+            })
+            .unwrap();
         let folders = [tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap()];
         let vaults = folders
             .each_ref()
@@ -309,12 +310,12 @@ mod tests {
         vaults[1].relocate("Папка/й8.md", "Іншая/й8").unwrap();
         fs::remove_file(folders[1].path().join("Папка/й9.md")).unwrap();
         sync(1);
-        account::expire_access_token();
+        ACCOUNT.expire_access_token(&ACCOUNT.access_token().unwrap());
         sync(0);
         assert_eq!(read(0, "Папка/й7 (conflict).md"), "second");
         assert_eq!(read(0, "Іншая/й8.md"), "8\r\n");
         assert_eq!(vaults[0].scan().unwrap().len(), 30);
         assert_eq!(sync(0), sync(1));
-        account::sign_out().unwrap();
+        ACCOUNT.sign_out().unwrap();
     }
 }

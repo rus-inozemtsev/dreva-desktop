@@ -20,7 +20,8 @@ use super::{
     store::Store,
 };
 use crate::{
-    CurrentVault, account,
+    CurrentVault,
+    account::ACCOUNT,
     error::AppError,
     settings,
     vault::{Vault, hash},
@@ -90,7 +91,8 @@ fn now() -> Option<i64> {
 /// - logs a failure
 /// - replaces the previous name and email, or deletes them after a failure
 pub fn save_profile(app: &AppHandle) {
-    let profile = account::request_profile()
+    let profile = ACCOUNT
+        .request_profile()
         .inspect_err(|error| eprintln!("Failed to load the profile: {error:?}"))
         .ok();
     if let Err(error) = settings::change(app, |settings| settings.profile = profile) {

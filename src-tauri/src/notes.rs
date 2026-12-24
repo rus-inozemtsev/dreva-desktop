@@ -30,22 +30,23 @@ pub fn create(title: &str, content: &str) -> Result<(), AppError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::account;
+    use crate::account::ACCOUNT;
 
     #[test]
     #[ignore = "needs the service and an auth server that signs in without a user"]
     fn signs_in_and_creates_a_note() {
-        account::sign_in(|page| {
-            let page = page.to_string();
-            std::thread::spawn(move || ureq::get(&page).call().unwrap());
-            Ok(())
-        })
-        .unwrap();
-        assert!(account::is_signed_in());
+        ACCOUNT
+            .sign_in("en", |page| {
+                let page = page.to_string();
+                std::thread::spawn(move || ureq::get(&page).call().unwrap());
+                Ok::<_, AppError>(())
+            })
+            .unwrap();
+        assert!(ACCOUNT.is_signed_in().unwrap());
         create("Desktop", "text").unwrap();
-        account::expire_access_token();
+        ACCOUNT.expire_access_token(&ACCOUNT.access_token().unwrap());
         create("Desktop", "text").unwrap();
-        account::sign_out().unwrap();
+        ACCOUNT.sign_out().unwrap();
         assert!(matches!(
             create("Desktop", "text"),
             Err(AppError::SignedOut)
