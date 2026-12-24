@@ -17,9 +17,17 @@ import { finishNaming } from "@/lib/note-naming";
 import { forgetAll, saveAll } from "@/lib/note-session";
 import { titleOf } from "@/lib/paths";
 import { finishRemoval } from "@/lib/removal";
-import { describeShortcut, useShortcuts } from "@/lib/shortcuts";
+import { useShortcuts } from "@/lib/shortcuts";
 import { loadStatus, type Status } from "@/lib/status";
-import { HEADER_BUTTON } from "@/lib/styles";
+
+/** Event that the library of the updates sends before the app restarts. */
+const RESTART_EVENT = "plotno-updater:before-restart";
+
+/** Details of the event about the restart. */
+interface RestartDetail {
+  /** Delays the restart until the promise is settled and cancels it if the result is false. */
+  waitUntil: (task: Promise<boolean>) => void;
+}
 
 /** Question that waits for an answer. */
 interface PendingQuestion {
@@ -38,8 +46,6 @@ export function App() {
   const [root, setRoot] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [newVersion, setNewVersion] = useState<string | null>(null);
-  const [isUpdateHidden, setIsUpdateHidden] = useState(false);
   const [pending, setPending] = useState<PendingQuestion | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
   const [dialog, setDialog] = useState<"settings" | "sync" | "keys" | null>(
@@ -146,40 +152,8 @@ export function App() {
     }
   };
 
-  /**
-   * Installs a new version.
-   *
-   * - looks for a new version if none is known
-   * - asks the user and saves the notes
-   * - installs the version and restarts the app
-   */
-  const update = async () => {
-    if (pending) {
-      return;
-    }
-    setDialog(null);
-    setNotice(null);
-    try {
-      const version =
-        newVersion ?? (await invoke<string | null>("find_update"));
-      setNewVersion(version);
-      if (!version) {
-        setNotice({ text: texts.upToDate });
-        return;
-      }
-      const isAccepted = await ask({
-        title: `${texts.updateTitle}: ${version}`,
-        text: texts.updateText,
-        confirm: texts.install,
-      });
-      if (isAccepted && (await canLeave(texts.updateAnyway))) {
-        setNotice({ text: texts.updating });
-        await invoke("install_update");
-      }
-    } catch (cause) {
-      showError(cause);
-    }
-  };
+  /** Looks for a new version. The library of the updates shows the result. */
+  const checkUpdates = () => void invoke("plugin:plotno-updater|check");
 
   /** Deletes the data of the app after a question. The notes stay. */
   const deleteData = async () => {
@@ -200,10 +174,9 @@ export function App() {
     }
   };
 
-  const requestUpdate = useEffectEvent(async () => {
-    await invoke("show_notes");
-    await update();
-  });
+  const prepareRestart = useEffectEvent(
+    async () => !pending && (await canLeave(texts.updateAnyway)) === true,
+  );
 
   const requestSettings = useEffectEvent(async () => {
     await invoke("show_notes");
@@ -230,14 +203,17 @@ export function App() {
       .then(setRoot, () => setNotice({ text: texts.folderGone, isError: true }))
       .finally(() => setIsLoading(false));
     start().catch(() => undefined);
-    invoke<string | null>("find_update").then(setNewVersion, () => undefined);
     const listeners = [
       listen("quit-requested", () => void quit()),
-      listen("update-requested", () => void requestUpdate()),
       listen("settings-requested", () => void requestSettings()),
-      listen<string>("update-found", ({ payload }) => setNewVersion(payload)),
     ];
+    const saveBeforeRestart = (event: Event) => {
+      const { detail } = event as CustomEvent<RestartDetail>;
+      detail.waitUntil(prepareRestart());
+    };
+    window.addEventListener(RESTART_EVENT, saveBeforeRestart);
     return () => {
+      window.removeEventListener(RESTART_EVENT, saveBeforeRestart);
       for (const unlisten of listeners) {
         void unlisten.then((stop) => stop());
       }
@@ -248,7 +224,7 @@ export function App() {
     settings: () => setDialog("settings"),
     help: () => setDialog("keys"),
     account: () => void toggleAccountWithNotice(),
-    update: () => void update(),
+    update: checkUpdates,
     site: () => void invoke("open_site").catch(showError),
   });
 
@@ -264,21 +240,6 @@ export function App() {
           isError={notice.isError}
           onClose={() => setNotice(null)}
         />
-      )}
-      {newVersion && !isUpdateHidden && (
-        <NoticeBar
-          text={`${texts.newVersion} ${newVersion}`}
-          onClose={() => setIsUpdateHidden(true)}
-        >
-          <button
-            type="button"
-            title={describeShortcut("update")}
-            onClick={() => void update()}
-            className={`text-foreground! underline underline-offset-4 ${HEADER_BUTTON}`}
-          >
-            {texts.update}
-          </button>
-        </NoticeBar>
       )}
     </>
   );
@@ -318,11 +279,10 @@ export function App() {
         <SettingsDialog
           status={status}
           root={root}
-          newVersion={newVersion}
           onChange={async () => void (await refreshStatus())}
           onToggleAccount={toggleAccount}
           onSync={() => setDialog("sync")}
-          onUpdate={() => void update()}
+          onUpdate={checkUpdates}
           onDeleteData={() => void deleteData()}
           onClose={() => setDialog(null)}
         />

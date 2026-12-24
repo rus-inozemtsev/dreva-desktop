@@ -756,6 +756,7 @@ dependencies = [
  "objc2-app-kit",
  "objc2-foundation",
  "plist",
+ "plotno-updater",
  "rusqlite",
  "saphyr",
  "security-framework",
@@ -767,7 +768,6 @@ dependencies = [
  "tauri-plugin-autostart",
  "tauri-plugin-dialog",
  "tauri-plugin-global-shortcut",
- "tauri-plugin-updater",
  "tauri-plugin-window-state",
  "tempfile",
  "unicode-normalization",
@@ -2684,6 +2684,18 @@ dependencies = [
  "quick-xml",
  "serde",
  "time",
+]
+
+[[package]]
+name = "plotno-updater"
+version = "0.1.0"
+source = "git+https://github.com/rus-inozemtsev/plotno-updater?tag=v0.1.0#0b1c7f4517d6fc0bfb1efcd6ab64f50a3c05793e"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-plugin",
+ "tauri-plugin-updater",
 ]
 
 [[package]]

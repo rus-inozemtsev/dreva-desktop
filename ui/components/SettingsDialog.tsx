@@ -20,7 +20,6 @@ interface SettingsDialogProps {
   /** Open folder. */
   root: string | null;
   /** Number of a new version of the app. */
-  newVersion: string | null;
   /** Loads the state again. */
   onChange: () => Promise<void>;
   onToggleAccount: () => Promise<void>;
@@ -35,7 +34,6 @@ interface SettingsDialogProps {
 export function SettingsDialog({
   status,
   root,
-  newVersion,
   onChange,
   onToggleAccount,
   onSync,
@@ -143,11 +141,6 @@ export function SettingsDialog({
             <h3>
               {texts.version} {status.version}
             </h3>
-            {newVersion && (
-              <p className="text-xs text-muted">
-                {texts.newVersion} {newVersion}
-              </p>
-            )}
           </div>
           <button
             type="button"
@@ -162,7 +155,7 @@ export function SettingsDialog({
             onClick={onUpdate}
             className={OUTLINE_BUTTON}
           >
-            {newVersion ? texts.update : texts.checkUpdates}
+            {texts.checkUpdates}
           </button>
         </section>
       </div>

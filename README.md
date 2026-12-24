@@ -100,7 +100,7 @@ If the app runs from its disk image, it offers to move itself to `Applications`.
 
 ## Updates
 
-The app checks for a new version at launch, every hour by the system clock and when a window receives the focus after that time. It shows a line under the header and installs the version when you agree. `Check for Updates` in the menu does it at once. The app accepts only archives that are signed with the update key.
+[plotno-updater](https://github.com/rus-inozemtsev/plotno-updater) checks for a new version at launch, every hour by the system clock and when a window receives the focus after that time. It shows a message in the corner of the window. `⌘U` saves the notes, installs the version and restarts the app, and `⌥⌘U` hides the message. `Check for Updates` in the menu looks for a new version at once. The app accepts only archives that are signed with the update key.
 
 ## Development
 

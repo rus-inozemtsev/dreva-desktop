@@ -22,7 +22,6 @@ mod notes;
 mod settings;
 mod shortcut;
 mod sync;
-mod updates;
 mod vault;
 mod watch;
 
@@ -689,29 +688,24 @@ fn show_notes(app: AppHandle) -> Result<(), AppError> {
     Ok(())
 }
 
-/// Returns the number of a new version if there is one.
-#[tauri::command]
-async fn find_update(app: AppHandle) -> Result<Option<String>, AppError> {
-    run(move || updates::find(&app)).await
-}
-
-/// Installs the new version and restarts the app.
-#[tauri::command]
-async fn install_update(app: AppHandle) -> Result<(), AppError> {
-    run(move || updates::install(&app)).await
-}
-
 /// Quits the app after the window has saved the notes.
 #[tauri::command]
 fn quit(app: AppHandle) {
     app.exit(0);
 }
 
+/// Settings of the updates.
+const UPDATES: plotno_updater::Options = plotno_updater::Options {
+    windows: &[MAIN_WINDOW],
+    language: || TEXTS.language,
+    show_window: show_main,
+    website: None,
+};
+
 fn main() {
-    tauri::Builder::default()
+    plotno_updater::attach(tauri::Builder::default(), UPDATES)
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(
             MacosLauncher::LaunchAgent,
             Some(vec![LOGIN_ARGUMENT]),
@@ -758,16 +752,11 @@ fn main() {
             enable_sync,
             disable_sync,
             sync_now,
-            find_update,
-            install_update,
             hide,
             show_notes,
             quit
         ])
         .on_window_event(|window, event| {
-            if let WindowEvent::Focused(true) = event {
-                updates::check_on_focus(window.app_handle());
-            }
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
                 let result = if window.label() == CAPTURE_WINDOW {
@@ -785,7 +774,6 @@ fn main() {
                 process::exit(0);
             }
             app.manage(Syncer::start(app.handle().clone()));
-            updates::watch(app.handle().clone());
             shortcut::start(app.handle());
             menu::create_tray(app.handle())?;
             if !env::args().any(|argument| argument == LOGIN_ARGUMENT) {

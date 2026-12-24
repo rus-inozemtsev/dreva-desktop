@@ -10,9 +10,6 @@ use tauri::{
 
 use crate::{MAIN_WINDOW, messages::TEXTS, open_url, shortcut, show_main, toggle_capture};
 
-/// Event about a request to find and install a new version.
-const UPDATE_EVENT: &str = "update-requested";
-
 /// Event about a request to open the settings.
 const SETTINGS_EVENT: &str = "settings-requested";
 
@@ -26,11 +23,6 @@ struct QuickNoteItem(MenuItem<Wry>);
 fn request(app: &AppHandle, event: &str) -> tauri::Result<()> {
     app.emit_to(MAIN_WINDOW, event, ())
         .inspect_err(|error| eprintln!("Failed to send {event}: {error}"))
-}
-
-/// Asks the window to look for a new version.
-fn update(app: &AppHandle) {
-    let _ = request(app, UPDATE_EVENT);
 }
 
 /// Asks the window to open the settings.
@@ -71,7 +63,12 @@ fn item(
 pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let main = SubmenuBuilder::new(app, "Dreva")
         .about_with_text(TEXTS.about, None)
-        .item(&item(app, TEXTS.check_updates, Some("Cmd+U"), update)?)
+        .item(&item(
+            app,
+            TEXTS.check_updates,
+            None,
+            plotno_updater::check,
+        )?)
         .separator()
         .item(&item(app, TEXTS.settings, Some("Cmd+,"), open_settings)?)
         .separator()
@@ -113,7 +110,12 @@ pub fn create_tray(app: &AppHandle) -> tauri::Result<()> {
         .item(&quick_note)
         .item(&item(app, TEXTS.open, None, show_main)?)
         .item(&item(app, TEXTS.settings, None, open_settings)?)
-        .item(&item(app, TEXTS.check_updates, None, update)?)
+        .item(&item(
+            app,
+            TEXTS.check_updates,
+            None,
+            plotno_updater::check,
+        )?)
         .separator()
         .item(&item(app, TEXTS.quit, None, quit)?)
         .build()?;

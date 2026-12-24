@@ -26,7 +26,6 @@ interface Messages {
   details: string;
   version: string;
   docs: string;
-  newVersion: string;
   checkUpdates: string;
   deleteData: string;
   deleteDataTitle: string;
@@ -119,12 +118,6 @@ interface Messages {
   syncRestore: string;
   otherAccount: string;
   signedOutSync: string;
-  update: string;
-  updating: string;
-  upToDate: string;
-  updateTitle: string;
-  updateText: string;
-  install: string;
   updateAnyway: string;
   newTable: string;
   tableTitle: string;
@@ -200,7 +193,6 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     details: "Details",
     version: "Version",
     docs: "Docs",
-    newVersion: "Version available:",
     checkUpdates: "Check for updates",
     deleteData: "Delete app data",
     deleteDataTitle: "Delete the data of Dreva on this Mac?",
@@ -324,12 +316,6 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     otherAccount:
       "This folder was synced with another account. Turn sync off and on again to use the current one.",
     signedOutSync: "Sign in to continue the sync.",
-    update: "Update",
-    updating: "Installing the update. The app will restart…",
-    upToDate: "This is the latest version.",
-    updateTitle: "A new version is ready",
-    updateText: "The app will save your notes, install the update and restart.",
-    install: "Install",
     updateAnyway: "Update without saving",
     newTable: "New table",
     tableTitle: "Table",
@@ -429,7 +415,6 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     details: "Падрабязнасці",
     version: "Версія",
     docs: "Дакументацыя",
-    newVersion: "Даступная версія",
     checkUpdates: "Праверыць абнаўленні",
     deleteData: "Выдаліць даныя праграмы",
     deleteDataTitle: "Выдаліць даныя Dreva на гэтым Mac?",
@@ -554,13 +539,6 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     otherAccount:
       "Гэтую папку сінхранізавалі з іншым акаўнтам. Выключыце сінхранізацыю і ўключыце зноў, каб узяць цяперашні.",
     signedOutSync: "Увайдзіце, каб працягнуць сінхранізацыю.",
-    update: "Абнавіць",
-    updating: "Усталёўваем абнаўленне. Праграма перазапусціцца…",
-    upToDate: "Гэта апошняя версія.",
-    updateTitle: "Ёсць новая версія",
-    updateText:
-      "Праграма захавае нататкі, усталюе абнаўленне і перазапусціцца.",
-    install: "Усталяваць",
     updateAnyway: "Абнавіць без захавання",
     newTable: "Новая табліца",
     tableTitle: "Табліца",
@@ -658,7 +636,6 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     details: "Подробности",
     version: "Версия",
     docs: "Документация",
-    newVersion: "Доступна версия",
     checkUpdates: "Проверить обновления",
     deleteData: "Удалить данные приложения",
     deleteDataTitle: "Удалить данные Dreva на этом Mac?",
@@ -783,13 +760,6 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     otherAccount:
       "Эту папку синхронизировали с другим аккаунтом. Выключите синхронизацию и включите снова, чтобы взять текущий.",
     signedOutSync: "Войдите, чтобы продолжить синхронизацию.",
-    update: "Обновить",
-    updating: "Устанавливаем обновление. Приложение перезапустится…",
-    upToDate: "Это последняя версия.",
-    updateTitle: "Есть новая версия",
-    updateText:
-      "Приложение сохранит заметки, установит обновление и перезапустится.",
-    install: "Установить",
     updateAnyway: "Обновить без сохранения",
     newTable: "Новая таблица",
     tableTitle: "Таблица",
