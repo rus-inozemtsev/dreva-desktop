@@ -88,7 +88,7 @@ content.value = localStorage.getItem(DRAFT_KEY) ?? "";
 find("save-label").textContent = texts.save;
 find("open-label").textContent = texts.allNotes;
 markInactiveWindow();
-watchWindowTheme();
+void watchWindowTheme();
 void loadHint();
 refresh();
 

@@ -5,7 +5,6 @@
 //! @see https://v2.tauri.app/plugin/window-state/
 //! @see https://docs.rs/tauri/latest/tauri/enum.RunEvent.html
 //! @see https://docs.rs/tauri/latest/tauri/webview/struct.WebviewWindowBuilder.html#method.from_config
-//! @see https://docs.rs/tauri/latest/tauri/webview/struct.WebviewWindowBuilder.html#method.on_page_load
 //! @see https://docs.rs/tauri/latest/tauri/scope/fs/struct.Scope.html
 //! @see https://ss64.com/mac/open.html
 
@@ -110,6 +109,9 @@ pub struct CurrentVault(Mutex<Option<OpenedVault>>);
 #[derive(Default)]
 struct CurrentIndex(Mutex<Option<(PathBuf, Index)>>);
 
+/// Lets the launch show the main window only once.
+struct FirstShow(Once);
+
 /// True if the window with all notes had the focus before the window for a new note.
 #[derive(Default)]
 struct WasActive(Mutex<bool>);
@@ -185,27 +187,9 @@ fn open_vault(app: &AppHandle, path: &Path) -> Result<PathBuf, AppError> {
 /// Creates the hidden windows from the settings of the app. Call it when the data that their commands read is ready.
 ///
 /// - builds a window for each entry of the settings
-/// - shows the main window when its page has loaded and applied its theme
-/// - leaves the main window hidden after a launch at login
 fn create_windows(app: &AppHandle) -> tauri::Result<()> {
-    let is_login = env::args().any(|argument| argument == LOGIN_ARGUMENT);
     for config in &app.config().app.windows {
-        let builder = WebviewWindowBuilder::from_config(app, config)?;
-        if config.label == MAIN_WINDOW && !is_login {
-            let first_load = Once::new();
-            builder
-                .on_page_load(move |window, payload| {
-                    if payload.event() == PageLoadEvent::Finished {
-                        first_load.call_once(|| {
-                            show_main(window.app_handle());
-                            installer::offer_removal(window.app_handle(), TEXTS.language);
-                        });
-                    }
-                })
-                .build()?;
-        } else {
-            builder.build()?;
-        }
+        WebviewWindowBuilder::from_config(app, config)?.build()?;
     }
     Ok(())
 }
@@ -698,6 +682,21 @@ fn sync_now(syncer: State<'_, Syncer>, allows_deletions: bool) {
     });
 }
 
+/// Shows the main window after the launch, when its page has the chosen theme.
+///
+/// - leaves the window hidden after a launch at login
+/// - offers to delete the disk image of the installer
+/// - does nothing after the first call
+#[tauri::command]
+fn finish_launch(app: AppHandle, first_show: State<FirstShow>) {
+    first_show.0.call_once(|| {
+        if !env::args().any(|argument| argument == LOGIN_ARGUMENT) {
+            show_main(&app);
+            installer::offer_removal(&app, TEXTS.language);
+        }
+    });
+}
+
 /// Hides the window for a new note.
 #[tauri::command]
 fn hide(app: AppHandle) -> Result<(), AppError> {
@@ -743,8 +742,10 @@ fn main() {
         .manage(CurrentVault::default())
         .manage(CurrentIndex::default())
         .manage(WasActive::default())
+        .manage(FirstShow(Once::new()))
         .menu(menu::build)
         .invoke_handler(tauri::generate_handler![
+            finish_launch,
             get_status,
             set_shortcut,
             set_launch_at_login,

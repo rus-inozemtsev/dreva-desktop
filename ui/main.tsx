@@ -1,6 +1,8 @@
 /**
  * @see https://react.dev/reference/react-dom/client/createRoot
+ * @see https://v2.tauri.app/develop/calling-rust/
  */
+import { invoke } from "@tauri-apps/api/core";
 import { createRoot } from "react-dom/client";
 import { takeMacShortcuts } from "@/lib/shortcuts";
 import { App } from "~/components/App";
@@ -15,5 +17,5 @@ if (!container) {
 document.documentElement.lang = locale;
 takeMacShortcuts();
 markInactiveWindow();
-watchWindowTheme();
 createRoot(container).render(<App />);
+void watchWindowTheme().then(() => invoke("finish_launch"));
