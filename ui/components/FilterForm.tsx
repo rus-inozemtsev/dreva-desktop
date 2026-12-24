@@ -12,7 +12,6 @@ import {
 import { formatColumn, parseColumn } from "@/lib/expressions";
 import { describeFilter, type FilterNode, type Mode } from "@/lib/base-file";
 import { texts } from "@/lib/messages";
-import { TOOL_BUTTON } from "@/lib/styles";
 import {
   type KnownProperty,
   kindOf,
@@ -22,8 +21,7 @@ import {
 import type { Folder } from "@/lib/types";
 
 /** Styles of a field of a condition. */
-const FIELD =
-  "h-8 min-w-0 max-w-56 rounded-control border border-field bg-surface px-2 outline-none focus-visible:border-foreground";
+const FIELD = "ui-field w-auto max-w-56";
 
 /** Condition of a new row. */
 const NEW_CONDITION: Condition = {
@@ -204,7 +202,7 @@ function ConditionRow({
         aria-label={texts.removeFilter}
         title={texts.removeFilter}
         onClick={onRemove}
-        className={TOOL_BUTTON}
+        className="ui-button ui-button-quiet ui-button-icon"
       >
         <Icon name="close" />
       </button>
@@ -287,7 +285,7 @@ export function FilterForm({
                 aria-label={texts.removeFilter}
                 title={texts.removeFilter}
                 onClick={remove}
-                className={TOOL_BUTTON}
+                className="ui-button ui-button-quiet ui-button-icon"
               >
                 <Icon name="close" />
               </button>
@@ -313,7 +311,7 @@ export function FilterForm({
         <button
           type="button"
           onClick={() => setHasDraft(true)}
-          className={TOOL_BUTTON}
+          className="ui-button ui-button-quiet"
         >
           <Icon name="plus" />
           {texts.addFilter}

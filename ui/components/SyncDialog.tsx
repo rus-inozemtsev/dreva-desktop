@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Dialog } from "@/components/Dialog";
 import { errorText, texts } from "@/lib/messages";
-import { ACTION_BUTTON, TOOL_BUTTON } from "@/lib/styles";
 import { describeSync, explainFailure, type SyncStatus } from "@/lib/sync";
 import type { NoteSummary } from "@/lib/types";
 
@@ -79,7 +78,7 @@ export function SyncDialog({
       title={status.state === "off" ? texts.syncOff : describeSync(status)}
       onClose={onClose}
     >
-      <p className="mt-3">{explain(status)}</p>
+      <p>{explain(status)}</p>
       {status.state !== "off" && conflicts.length > 0 && (
         <section className="mt-4">
           <p>{texts.syncConflicts}</p>
@@ -109,17 +108,17 @@ export function SyncDialog({
         </section>
       )}
       {error && (
-        <p role="alert" className="mt-4 text-danger">
+        <p role="alert" className="ui-error mt-4">
           {error}
         </p>
       )}
-      <div className="mt-6 flex flex-wrap items-center gap-2">
+      <div className="ui-dialog-buttons">
         <button
           type="button"
           autoFocus
           disabled={isBusy}
           onClick={() => void run(action)}
-          className={ACTION_BUTTON}
+          className="ui-button ui-button-primary"
         >
           {label}
         </button>
@@ -127,7 +126,7 @@ export function SyncDialog({
           <button
             type="button"
             onClick={() => void run(() => onRun(true))}
-            className={TOOL_BUTTON}
+            className="ui-button ui-button-quiet"
           >
             {texts.syncDelete}
           </button>
@@ -136,12 +135,16 @@ export function SyncDialog({
           <button
             type="button"
             onClick={() => void run(onDisable)}
-            className={TOOL_BUTTON}
+            className="ui-button ui-button-quiet"
           >
             {texts.stopSync}
           </button>
         )}
-        <button type="button" onClick={onClose} className={TOOL_BUTTON}>
+        <button
+          type="button"
+          onClick={onClose}
+          className="ui-button ui-button-quiet"
+        >
           {texts.close}
         </button>
       </div>

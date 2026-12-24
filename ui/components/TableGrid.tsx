@@ -277,7 +277,7 @@ export function TableGrid({
                       aria-label={labelOf(column, labels)}
                       checked={value === true}
                       onChange={act}
-                      className="block"
+                      className="ui-checkbox block"
                     />
                   ) : (
                     <span className="line-clamp-3 break-words">

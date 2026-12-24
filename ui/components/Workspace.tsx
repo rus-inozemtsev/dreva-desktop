@@ -63,7 +63,6 @@ import {
 } from "@/lib/removal";
 import { describeShortcut, useShortcuts } from "@/lib/shortcuts";
 import { plainText } from "@/lib/plain-text";
-import { ACTION_BUTTON, FIELD, HEADER_BUTTON } from "@/lib/styles";
 import { describeSync, isConflict, useSync } from "@/lib/sync";
 import type { Contents, Folder, FoundNote } from "@/lib/types";
 import { useDebounced } from "@/lib/use-debounced";
@@ -153,6 +152,8 @@ export function Workspace({
   /** Path of the open note or table. */
   const noteId = table ?? sessionPath;
   const branches = useMemo(() => groupByParent(contents), [contents]);
+  const isEmpty =
+    isLoaded && contents.notes.length + contents.tables.length === 0;
   const folder = contents.folders.find(({ id }) => id === selectedFolder);
   const folderId = folder?.id ?? null;
   const settledSearch = useDebounced(search.trim(), SEARCH_DELAY);
@@ -499,7 +500,7 @@ export function Workspace({
           aria-label={texts.menu}
           title={texts.menu}
           onClick={() => setIsTreeOpen(!isTreeOpen)}
-          className={`ml-1 lg:hidden ${HEADER_BUTTON}`}
+          className="ui-button ui-button-quiet ui-button-icon ml-1 size-7 lg:hidden"
         >
           <Icon name="menu" />
         </button>
@@ -507,11 +508,11 @@ export function Workspace({
           type="button"
           title={`${root}\n${texts.otherFolder} ${describeShortcut("openFolder")}`}
           onClick={onChooseFolder}
-          className={`min-w-0 shrink! lg:ml-1 ${HEADER_BUTTON}`}
+          className="ui-button ui-button-quiet h-7 px-2 min-w-0 shrink lg:ml-1"
         >
           <Icon name="folder" />
           <span className="max-w-60 truncate">{fileName(root)}</span>
-          <Icon name="chevron" className="size-3 rotate-90" />
+          <Icon name="expand" />
         </button>
         <span data-tauri-drag-region className="h-full flex-1" />
         <ToolButton
@@ -519,7 +520,7 @@ export function Workspace({
           label={describeSync(sync.status)}
           shortcut="sync"
           hasLabel
-          className="-mr-2 h-7! px-2!"
+          className="-mr-2 h-7 px-2"
           onClick={() => onOpenDialog("sync")}
         />
       </WindowHeader>
@@ -572,7 +573,7 @@ export function Workspace({
                 }}
                 placeholder={`${texts.search} ${describeShortcut("search")}`}
                 aria-label={texts.search}
-                className={`appearance-none pl-8! ${FIELD}`}
+                className="ui-field appearance-none pl-8"
               />
             </label>
             <button
@@ -580,7 +581,7 @@ export function Workspace({
               title={`${texts.newNote} ${describeShortcut("newNote")}`}
               aria-label={texts.newNote}
               onClick={createHere}
-              className={`px-2.5! ${ACTION_BUTTON}`}
+              className={`ui-button ${isEmpty && !noteId && !table ? "ui-button-secondary" : "ui-button-primary"} ui-button-icon`}
             >
               <Icon name="plus" />
             </button>
@@ -721,12 +722,7 @@ export function Workspace({
                 }
               />
             ) : (
-              isLoaded && (
-                <EmptyState
-                  isNew={contents.notes.length + contents.tables.length === 0}
-                  onCreate={createHere}
-                />
-              )
+              isLoaded && <EmptyState isNew={isEmpty} onCreate={createHere} />
             )}
           </div>
         </main>

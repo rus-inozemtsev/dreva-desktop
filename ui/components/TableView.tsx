@@ -20,7 +20,7 @@ import { InvalidPropertiesError, type PropertyValue } from "@/lib/front-matter";
 import { errorText, texts } from "@/lib/messages";
 import { titleOf, withTitle } from "@/lib/paths";
 import { useShortcuts } from "@/lib/shortcuts";
-import { LINK_BUTTON, TOOL_BUTTON } from "@/lib/styles";
+import { LINK_BUTTON } from "@/lib/styles";
 import {
   type KnownProperty,
   loadRows,
@@ -233,9 +233,9 @@ export function TableView({
 
   return (
     <article className="flex min-w-0 flex-col gap-4">
-      <div className="-mx-2 flex items-center gap-1">
+      <div className="-mr-2 -ml-3 flex items-center gap-1">
         {base && base.views.length > 1 && (
-          <label className={`min-w-24 shrink! ${TOOL_BUTTON}`}>
+          <label className="ui-button ui-button-quiet min-w-24 shrink has-focus-visible:ring-3 has-focus-visible:ring-foreground/30">
             <Icon name="table" />
             <select
               aria-label={texts.tableView}
@@ -245,7 +245,7 @@ export function TableView({
                 setFound(null);
                 setLimit(PAGE_SIZE);
               }}
-              className="field-sizing-content max-w-40 appearance-none truncate bg-transparent outline-none focus-visible:underline"
+              className="field-sizing-content max-w-40 appearance-none truncate bg-transparent outline-none"
             >
               {base.views.map(({ name }, index) => (
                 <option key={`${index} ${name}`} value={index}>
@@ -253,7 +253,7 @@ export function TableView({
                 </option>
               ))}
             </select>
-            <Icon name="chevron" className="size-3 rotate-90" />
+            <Icon name="expand" />
           </label>
         )}
         {view && (
@@ -308,7 +308,7 @@ export function TableView({
       />
 
       {error && (
-        <p role="alert" className="text-danger">
+        <p role="alert" className="ui-error">
           {error}
         </p>
       )}
@@ -327,7 +327,7 @@ export function TableView({
             />
           )}
           {unsupported && (
-            <p role="alert" className="text-danger">
+            <p role="alert" className="ui-error">
               {texts.unsupported} <code>{unsupported}</code>
             </p>
           )}

@@ -9,13 +9,18 @@
   <body>
     <header class="window-header" data-tauri-drag-region>
       <span class="window-name" data-tauri-drag-region>Dreva</span>
-      <button type="button" id="open"></button>
+      <button type="button" id="open" class="ui-button ui-button-quiet">
+        <span id="open-label"></span><kbd class="ui-key">⌘O</kbd>
+      </button>
     </header>
     <form id="form">
       <textarea id="content" autofocus></textarea>
       <footer>
         <p id="message" role="status"></p>
-        <button type="submit" id="save"></button>
+        <button type="submit" id="save" class="ui-button ui-button-primary">
+          <span id="save-label"></span>
+          <kbd class="ui-key">⌘↩</kbd>
+        </button>
       </footer>
     </form>
   </body>

@@ -22,30 +22,16 @@ body {
   margin: 0;
   background: var(--background);
   color: var(--foreground);
-  font: 14px/1.5 var(--font-main);
+  font: 14px/20px var(--font-main);
   cursor: default;
   user-select: none;
 }
 
-button {
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-}
-
-header button {
+#open {
+  height: 28px;
+  margin-right: -8px;
   margin-left: auto;
-  padding: 4px 0;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-header button:hover,
-header button:focus-visible {
-  outline: none;
-  color: var(--foreground);
-  text-decoration: underline;
+  padding: 0 8px;
 }
 
 form {
@@ -64,6 +50,7 @@ textarea {
   color: inherit;
   font: inherit;
   font-size: 16px;
+  line-height: 24px;
   resize: none;
 }
 
@@ -82,26 +69,10 @@ footer p {
   flex: 1;
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12px;
+  line-height: 16px;
 }
 
 footer p.error {
   color: var(--danger);
-}
-
-#save {
-  height: var(--control-height);
-  padding: 0 14px;
-  border-radius: var(--control-radius);
-  background: var(--foreground);
-  color: var(--background);
-  font-weight: 600;
-}
-
-#save:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--foreground) 30%, transparent);
-}
-
-#save:disabled {
-  opacity: 0.4;
 }

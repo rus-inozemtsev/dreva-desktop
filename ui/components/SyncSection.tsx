@@ -5,7 +5,6 @@ import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
 import { errorText, texts } from "@/lib/messages";
 import { describeShortcut, useShortcuts } from "@/lib/shortcuts";
 import type { Status } from "@/lib/status";
-import { ACTION_BUTTON, OUTLINE_BUTTON, TOOL_BUTTON } from "@/lib/styles";
 import {
   describeSync,
   describeTime,
@@ -85,9 +84,9 @@ export function SyncSection({
   const alert = error || (failure && explainFailure(failure));
 
   return (
-    <section className="my-4 flex flex-col gap-3 border-t border-line pt-4">
+    <section>
       <div className="flex flex-wrap items-baseline gap-x-3">
-        <h3 className="font-semibold">{texts.syncTitle}</h3>
+        <h3>{texts.syncTitle}</h3>
         {isSignedIn && (
           <p role="status" className="text-muted">
             {isOn ? describeSync(sync) : texts.turnedOff}
@@ -125,17 +124,17 @@ export function SyncSection({
         </div>
       )}
       {alert && (
-        <p role="alert" className="text-danger">
+        <p role="alert" className="ui-error">
           {alert}
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-1">
+      <div className="flex flex-wrap items-center gap-2">
         {isOn && (
           <button
             type="button"
             disabled={sync.state === "syncing"}
             onClick={() => void attempt(() => run(false))}
-            className={OUTLINE_BUTTON}
+            className="ui-button ui-button-secondary"
           >
             {failure ? texts.retry : texts.syncNow}
           </button>
@@ -145,7 +144,11 @@ export function SyncSection({
             type="button"
             title={describeShortcut("sync")}
             onClick={onDetails}
-            className={isOn ? TOOL_BUTTON : OUTLINE_BUTTON}
+            className={
+              isOn
+                ? "ui-button ui-button-quiet"
+                : "ui-button ui-button-secondary"
+            }
           >
             {isOn ? texts.details : texts.syncOn}
           </button>
@@ -154,7 +157,7 @@ export function SyncSection({
           <button
             type="button"
             onClick={() => void attempt(disable)}
-            className={TOOL_BUTTON}
+            className="ui-button ui-button-quiet"
           >
             {texts.stopSync}
           </button>
@@ -162,12 +165,14 @@ export function SyncSection({
         <button
           type="button"
           onClick={toggleAccount}
-          className={isSignedIn ? TOOL_BUTTON : ACTION_BUTTON}
+          className={
+            isSignedIn
+              ? "ui-button ui-button-quiet"
+              : "ui-button ui-button-primary"
+          }
         >
           {isSignedIn ? texts.signOut : texts.signIn}
-          <kbd className="font-sans opacity-60">
-            {describeShortcut("account")}
-          </kbd>
+          <kbd className="ui-key">{describeShortcut("account")}</kbd>
         </button>
       </div>
     </section>

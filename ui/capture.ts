@@ -84,8 +84,8 @@ async function save(): Promise<void> {
 document.documentElement.lang = locale;
 content.placeholder = texts.draftPlaceholder;
 content.value = localStorage.getItem(DRAFT_KEY) ?? "";
-saveButton.textContent = `${texts.save} ⌘↩`;
-openButton.textContent = texts.allNotes;
+find("save-label").textContent = texts.save;
+find("open-label").textContent = texts.allNotes;
 markInactiveWindow();
 void loadHint();
 refresh();

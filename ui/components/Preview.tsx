@@ -87,6 +87,18 @@ export function Preview({
               </a>
             );
           },
+          input({ checked }) {
+            return (
+              <input
+                type="checkbox"
+                checked={checked === true}
+                readOnly
+                aria-readonly
+                tabIndex={-1}
+                className="ui-checkbox pointer-events-none mr-1.5 align-text-bottom"
+              />
+            );
+          },
           img({ src, alt }) {
             return (
               <img

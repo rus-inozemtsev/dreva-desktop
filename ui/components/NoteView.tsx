@@ -26,7 +26,7 @@ import {
   withTitle,
 } from "@/lib/paths";
 import { useShortcuts } from "@/lib/shortcuts";
-import { LINK_BUTTON, TOOL_BUTTON } from "@/lib/styles";
+import { LINK_BUTTON } from "@/lib/styles";
 import type { Contents } from "@/lib/types";
 
 /** Indentation of one level of the folder list. */
@@ -179,8 +179,8 @@ export function NoteView({
 
   return (
     <article className="flex min-w-0 flex-col gap-4">
-      <div className="-mx-2 flex items-center gap-1">
-        <label className={`min-w-0 shrink! ${TOOL_BUTTON}`}>
+      <div className="-mr-2 -ml-3 flex items-center gap-1">
+        <label className="ui-button ui-button-quiet min-w-0 shrink has-focus-visible:ring-3 has-focus-visible:ring-foreground/30">
           <Icon name="folder" />
           <select
             ref={folderRef}
@@ -190,7 +190,7 @@ export function NoteView({
               const folder = event.target.value || null;
               void run(() => onMove(path, joinPath(folder, fileName(path))));
             }}
-            className="field-sizing-content max-w-40 appearance-none truncate bg-transparent outline-none focus-visible:underline"
+            className="field-sizing-content max-w-40 appearance-none truncate bg-transparent outline-none"
           >
             <option value="">{texts.noFolder}</option>
             {flattenTree(contents.folders).map(({ folder, depth }) => (
@@ -255,7 +255,7 @@ export function NoteView({
       />
 
       {error && (
-        <p role="alert" className="text-danger">
+        <p role="alert" className="ui-error">
           {error}
         </p>
       )}

@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { Icon } from "@/components/Icon";
 import { texts } from "@/lib/messages";
-import { HEADER_BUTTON } from "@/lib/styles";
 
 /** Properties of a message under the header. */
 interface NoticeBarProps {
@@ -31,7 +30,7 @@ export function NoticeBar({
         aria-label={texts.close}
         title={texts.close}
         onClick={onClose}
-        className={`ml-auto ${HEADER_BUTTON}`}
+        className="ui-button ui-button-quiet ui-button-icon ml-auto size-7"
       >
         <Icon name="close" />
       </button>

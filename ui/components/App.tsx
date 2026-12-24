@@ -271,7 +271,7 @@ export function App() {
       <UndoNotice />
       {dialog === "keys" && (
         <ShortcutsDialog
-          keys={status?.shortcut ?? ""}
+          keys={status?.hasShortcut ? status.shortcut : ""}
           onClose={() => setDialog(null)}
         />
       )}

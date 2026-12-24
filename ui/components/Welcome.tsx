@@ -3,7 +3,6 @@ import { Tree } from "@/components/Tree";
 import { WindowHeader } from "@/components/WindowHeader";
 import { texts, withKeys } from "@/lib/messages";
 import { describeShortcut, useShortcuts } from "@/lib/shortcuts";
-import { ACTION_BUTTON } from "@/lib/styles";
 
 /** Properties of the first page. */
 interface WelcomeProps {
@@ -47,13 +46,10 @@ export function Welcome({
           type="button"
           autoFocus
           onClick={onChoose}
-          className={`mt-4 ${ACTION_BUTTON}`}
+          className="ui-button ui-button-primary mt-4"
         >
           {texts.chooseFolder}
-          <kbd
-            aria-hidden="true"
-            className="font-sans text-xs font-normal opacity-70"
-          >
+          <kbd aria-hidden="true" className="ui-key">
             {describeShortcut("openFolder")}
           </kbd>
         </button>
@@ -61,15 +57,12 @@ export function Welcome({
           <button
             type="button"
             onClick={onContinue}
-            className="group inline-flex max-w-full items-baseline gap-2 rounded-sm text-sm outline-none focus-visible:ring-3 focus-visible:ring-foreground/30"
+            className="group inline-flex max-w-full items-center gap-2 rounded-sm text-sm outline-none focus-visible:ring-3 focus-visible:ring-foreground/30"
           >
             <span className="min-w-0 border-b border-foreground/25 break-words group-hover:border-foreground">
               {texts.continueIn.replace("{folder}", () => defaultFolder)}
             </span>
-            <kbd
-              aria-hidden="true"
-              className="font-sans text-xs font-normal text-muted"
-            >
+            <kbd aria-hidden="true" className="ui-key">
               {describeShortcut("openDefaultFolder")}
             </kbd>
           </button>

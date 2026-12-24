@@ -10,6 +10,7 @@ interface Messages {
   settings: string;
   account: string;
   accountHint: string;
+  launch: string;
   launchAtLogin: string;
   changeKeys: string;
   pressKeys: string;
@@ -145,14 +146,11 @@ interface Messages {
   noFormulas: string;
   noGroups: string;
   everyView: string;
-  moveLeft: string;
-  moveRight: string;
   tableChanged: string;
   relations: Record<Relation, string>;
   fileProperties: Record<string, string>;
   takeOther: string;
   title: string;
-  toTrash: string;
   topLevel: string;
   unsaved: string;
   unsavedTitle: string;
@@ -177,6 +175,7 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     settings: "Settings",
     account: "Account",
     accountHint: "You need an account only for the sync.",
+    launch: "Launch",
     launchAtLogin: "Launch at login",
     changeKeys: "Change",
     pressKeys: "Press the keys",
@@ -199,7 +198,7 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     deleteDataText:
       "The settings, the index, the state of the sync and the sign-in will be deleted. Your notes stay in their folder and in the account.",
     quickNoteHint: "{keys} opens a quick note from any app",
-    allNotes: "All notes ⌘O",
+    allNotes: "All notes",
     backlinks: "Linked from",
     cancel: "Cancel",
     changedElsewhere:
@@ -346,8 +345,6 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
       "Columns with formulas stay empty: the app does not calculate them yet.",
     noGroups: "The groups of this view are shown as an order.",
     everyView: "For every view:",
-    moveLeft: "Move left",
-    moveRight: "Move right",
     tableChanged:
       "Another app has changed the file. The table shows the new version, repeat your change.",
     relations: {
@@ -375,7 +372,6 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     },
     takeOther: "Take the file",
     title: "Note title",
-    toTrash: "Move to Trash",
     topLevel: "At the top level",
     unsaved: "First decide what to do with the unsaved text of the note.",
     unsavedTitle: "Some text is not saved",
@@ -398,6 +394,7 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     settings: "Налады",
     account: "Акаўнт",
     accountHint: "Акаўнт патрэбны толькі для сінхранізацыі.",
+    launch: "Запуск",
     launchAtLogin: "Запускаць пры ўваходзе ў сістэму",
     changeKeys: "Змяніць",
     pressKeys: "Націсніце клавішы",
@@ -421,7 +418,7 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     deleteDataText:
       "Выдаляцца налады, індэкс, стан сінхранізацыі і ўваход. Нататкі застануцца ў сваёй папцы і ў акаўнце.",
     quickNoteHint: "{keys} адкрывае хуткую нататку з любой праграмы",
-    allNotes: "Усе нататкі ⌘O",
+    allNotes: "Усе нататкі",
     backlinks: "Спасылаюцца сюды",
     cancel: "Скасаваць",
     changedElsewhere:
@@ -523,7 +520,7 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     synced: "Сінхранізавана",
     syncWaits: "Сінхранізацыя чакае вас",
     syncFailed: "Не атрымалася сінхранізаваць",
-    syncOffline: "Без сувязі",
+    syncOffline: "Няма сувязі",
     syncNow: "Сінхранізаваць зараз",
     syncAbout:
       "Нататкі з гэтай папкі і з акаўнта аб’яднаюцца і будуць аднолькавыя на ўсіх вашых прыладах. На пачатку нічога не выдаляецца. Малюнкі і іншыя файлы пакуль не сінхранізуюцца. Нататкі ляжаць на нашым серверы без скразнога шыфравання.",
@@ -568,8 +565,6 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     noFormulas: "Калонкі з формуламі пустыя: праграма іх пакуль не лічыць.",
     noGroups: "Групы гэтага выгляду паказаныя як парадак.",
     everyView: "Для ўсіх выглядаў:",
-    moveLeft: "Перасунуць улева",
-    moveRight: "Перасунуць управа",
     tableChanged:
       "Іншая праграма змяніла файл. Табліца паказвае новую версію, паўтарыце змену.",
     relations: {
@@ -597,7 +592,6 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     },
     takeOther: "Узяць тэкст з файла",
     title: "Назва нататкі",
-    toTrash: "У сметніцу",
     topLevel: "На верхнім узроўні",
     unsaved: "Спачатку вырашыце, што рабіць з незахаваным тэкстам нататкі.",
     unsavedTitle: "Частка тэксту не захаваная",
@@ -620,6 +614,7 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     settings: "Настройки",
     account: "Аккаунт",
     accountHint: "Аккаунт нужен только для синхронизации.",
+    launch: "Запуск",
     launchAtLogin: "Запускать при входе в систему",
     changeKeys: "Изменить",
     pressKeys: "Нажмите клавиши",
@@ -642,7 +637,7 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     deleteDataText:
       "Удалятся настройки, индекс, состояние синхронизации и вход. Заметки останутся в своей папке и в аккаунте.",
     quickNoteHint: "{keys} открывает быструю заметку из любой программы",
-    allNotes: "Все заметки ⌘O",
+    allNotes: "Все заметки",
     backlinks: "Ссылаются сюда",
     cancel: "Отмена",
     changedElsewhere:
@@ -789,8 +784,6 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     noFormulas: "Колонки с формулами пустые: приложение их пока не считает.",
     noGroups: "Группы этого вида показаны как порядок.",
     everyView: "Для всех видов:",
-    moveLeft: "Передвинуть влево",
-    moveRight: "Передвинуть вправо",
     tableChanged:
       "Другая программа изменила файл. Таблица показывает новую версию, повторите изменение.",
     relations: {
@@ -818,7 +811,6 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     },
     takeOther: "Взять текст из файла",
     title: "Название заметки",
-    toTrash: "В Корзину",
     topLevel: "На верхнем уровне",
     unsaved: "Сначала решите, что делать с несохранённым текстом заметки.",
     unsavedTitle: "Часть текста не сохранена",

@@ -13,14 +13,6 @@
 }
 
 @layer base {
-  input[type="checkbox"] {
-    @apply size-4 shrink-0 appearance-none rounded border border-field bg-surface bg-center bg-no-repeat outline-none checked:border-foreground checked:bg-foreground focus-visible:ring-3 focus-visible:ring-foreground/30;
-
-    &:checked {
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='oklch(98%25 0.016 73.684)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 7.3l2.4 2.4 4.6-5'/%3E%3C/svg%3E");
-    }
-  }
-
   body {
     @apply cursor-default bg-background text-sm text-foreground antialiased select-none;
   }
@@ -34,10 +26,6 @@
 @layer components {
   .markdown {
     @apply leading-relaxed wrap-anywhere;
-
-    input[type="checkbox"] {
-      @apply mr-1.5 align-[-0.15em];
-    }
 
     > * + * {
       @apply mt-4;
@@ -81,7 +69,11 @@
     }
 
     code {
-      @apply rounded bg-hover px-1 font-mono text-[0.85em];
+      @apply rounded bg-hover px-1 font-mono text-sm;
+    }
+
+    :is(h1, h2, h3, h4, h5, h6) code {
+      font-size: inherit;
     }
 
     pre {

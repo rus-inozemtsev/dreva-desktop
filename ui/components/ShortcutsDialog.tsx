@@ -1,54 +1,82 @@
 import { Dialog } from "@/components/Dialog";
 import { texts } from "@/lib/messages";
-import { listKeys, SHORTCUTS, type ShortcutName } from "@/lib/shortcuts";
-import { ACTION_BUTTON, KEY } from "@/lib/styles";
+import { listKeys } from "@/lib/shortcuts";
+
+/** Keys of each action in the order of the list. The keys of the quick note come from the settings. */
+const ROWS: Record<keyof typeof texts.shortcuts, string[]> = {
+  search: listKeys("search"),
+  newNote: listKeys("newNote"),
+  capture: [],
+  newFolder: listKeys("newFolder"),
+  newTable: listKeys("newTable"),
+  openFolder: listKeys("openFolder"),
+  openDefaultFolder: listKeys("openDefaultFolder"),
+  toggleEditing: listKeys("toggleEditing"),
+  cells: ["↩"],
+  rename: listKeys("rename"),
+  move: listKeys("move"),
+  editFolder: listKeys("editFolder"),
+  submit: ["⌘↩"],
+  removeSelected: listKeys("removeSelected"),
+  remove: listKeys("remove"),
+  removeFolder: listKeys("removeFolder"),
+  undo: listKeys("undo"),
+  link: ["[["],
+  filters: listKeys("filters"),
+  columns: listKeys("columns"),
+  moveColumn: ["⌥←", "⌥→"],
+  reveal: listKeys("reveal"),
+  upload: listKeys("upload"),
+  sync: listKeys("sync"),
+  arrows: ["↑", "↓", "←", "→"],
+  buttons: ["⌥Tab"],
+  close: ["Esc"],
+  settings: listKeys("settings"),
+  account: listKeys("account"),
+  update: listKeys("update"),
+  site: listKeys("site"),
+  help: listKeys("help"),
+};
 
 /** Properties of the list of key combinations. */
 interface ShortcutsDialogProps {
-  /** Global key combination of the quick note. */
+  /** Global key combination of the quick note. It is empty if there is none. */
   keys: string;
   onClose: () => void;
 }
 
 /** Dialog with the key combinations of the app. */
 export function ShortcutsDialog({ keys, onClose }: ShortcutsDialogProps) {
-  const rows = [
-    { keys: [keys], text: texts.shortcuts.capture },
-    ...(Object.keys(SHORTCUTS) as ShortcutName[]).map((name) => ({
-      keys: listKeys(name),
-      text: texts.shortcuts[name],
-    })),
-    { keys: ["↑", "↓", "←", "→"], text: texts.shortcuts.arrows },
-    { keys: ["↩"], text: texts.shortcuts.cells },
-    { keys: ["⌥←", "⌥→"], text: texts.shortcuts.moveColumn },
-    { keys: ["[["], text: texts.shortcuts.link },
-    { keys: ["⌘↩"], text: texts.shortcuts.submit },
-    { keys: ["Esc"], text: texts.shortcuts.close },
-    { keys: ["⌥Tab"], text: texts.shortcuts.buttons },
-  ];
+  const rows = { ...ROWS, capture: keys ? [keys] : [] };
   return (
     <Dialog title={texts.keyboard} isWide onClose={onClose}>
       <dl
         tabIndex={0}
         autoFocus
-        className="-mx-2 my-4 grid max-h-[calc(100vh-13rem)] grid-cols-[auto_1fr] items-baseline gap-x-5 gap-y-2 overflow-y-auto rounded-control px-2 py-1 outline-none focus-visible:ring-3 focus-visible:ring-foreground/30"
+        className="ui-keys -mx-2 max-h-[calc(100vh-13rem)] overflow-y-auto rounded-control px-2 py-1 outline-none focus-visible:ring-3 focus-visible:ring-foreground/30"
       >
-        {rows.map((row) => (
-          <div key={row.text} className="contents">
-            <dt className="flex gap-1">
-              {row.keys.filter(Boolean).map((key) => (
-                <kbd key={key} className={KEY}>
+        {(Object.keys(rows) as (keyof typeof rows)[]).map((name) => (
+          <div key={name}>
+            <dt>
+              {rows[name].map((key) => (
+                <kbd key={key} className="ui-key">
                   {key}
                 </kbd>
               ))}
             </dt>
-            <dd>{row.text}</dd>
+            <dd>{texts.shortcuts[name]}</dd>
           </div>
         ))}
       </dl>
-      <button type="button" onClick={onClose} className={ACTION_BUTTON}>
-        {texts.close}
-      </button>
+      <div className="ui-dialog-buttons">
+        <button
+          type="button"
+          onClick={onClose}
+          className="ui-button ui-button-primary"
+        >
+          {texts.close}
+        </button>
+      </div>
     </Dialog>
   );
 }

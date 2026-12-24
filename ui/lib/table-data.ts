@@ -10,7 +10,7 @@ import {
   parseColumn,
 } from "@/lib/expressions";
 import { type PropertyValue, setProperty } from "@/lib/front-matter";
-import { texts } from "@/lib/messages";
+import { locale, texts } from "@/lib/messages";
 import { closeSession, openSession } from "@/lib/note-session";
 import { fileName } from "@/lib/paths";
 import type { SortKey } from "@/lib/base-file";
@@ -141,7 +141,7 @@ export function describeValue(property: Property, value: CellValue): string {
     property.scope === "file" &&
     property.name !== "size"
   ) {
-    return new Date(value * 1000).toLocaleString([], {
+    return new Date(value * 1000).toLocaleString(locale, {
       dateStyle: "short",
       timeStyle: "short",
     });

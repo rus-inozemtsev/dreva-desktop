@@ -1,5 +1,4 @@
 import { flattenTree } from "@/lib/folders";
-import { FIELD } from "@/lib/styles";
 import type { Folder } from "@/lib/types";
 
 /** Indentation of one level of the tree. */
@@ -26,9 +25,9 @@ export function FolderSelect({
   excludedId,
 }: FolderSelectProps) {
   return (
-    <label className="block space-y-1.5">
-      <span className="block">{label}</span>
-      <select name={name} defaultValue={value ?? ""} className={FIELD}>
+    <label className="ui-label">
+      {label}
+      <select name={name} defaultValue={value ?? ""} className="ui-field">
         <option value="">{emptyLabel}</option>
         {flattenTree(folders, excludedId).map(({ folder, depth }) => (
           <option key={folder.id} value={folder.id}>

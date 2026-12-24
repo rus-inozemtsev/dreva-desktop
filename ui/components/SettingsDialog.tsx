@@ -9,7 +9,6 @@ import { SyncSection } from "@/components/SyncSection";
 import { errorText, texts } from "@/lib/messages";
 import { describeShortcut } from "@/lib/shortcuts";
 import type { Status } from "@/lib/status";
-import { ACTION_BUTTON, KEY, OUTLINE_BUTTON, TOOL_BUTTON } from "@/lib/styles";
 
 /** Codes of the modifier keys. */
 const MODIFIER_CODE = /^(Control|Alt|Shift|Meta)(Left|Right)$/;
@@ -19,7 +18,6 @@ interface SettingsDialogProps {
   status: Status;
   /** Open folder. */
   root: string | null;
-  /** Number of a new version of the app. */
   /** Loads the state again. */
   onChange: () => Promise<void>;
   onToggleAccount: () => Promise<void>;
@@ -91,92 +89,94 @@ export function SettingsDialog({
     <Dialog
       title={texts.settings}
       isWide
+      focusesTitle
       onClose={() => {
         if (!isRecording) {
           onClose();
         }
       }}
     >
-      <SyncSection
-        status={status}
-        root={root}
-        onChange={onChange}
-        onToggleAccount={onToggleAccount}
-        onDetails={onSync}
-      />
-      <div
-        onKeyDownCapture={record}
-        className="mb-6 divide-y divide-line border-y border-line *:flex *:min-h-14 *:items-center *:gap-3 *:py-2"
-      >
+      <div onKeyDownCapture={record} className="ui-settings">
+        <SyncSection
+          status={status}
+          root={root}
+          onChange={onChange}
+          onToggleAccount={onToggleAccount}
+          onDetails={onSync}
+        />
         <section>
-          <h3 className="flex-1">{texts.shortcuts.capture}</h3>
-          <kbd className={KEY}>
-            {isRecording ? texts.pressKeys : status.shortcut}
-          </kbd>
-          <button
-            type="button"
-            onClick={() => {
-              setError("");
-              setIsRecording(true);
-            }}
-            onBlur={() => setIsRecording(false)}
-            className={OUTLINE_BUTTON}
-          >
-            {texts.changeKeys}
-          </button>
-        </section>
-        <label>
-          <span className="flex-1">{texts.launchAtLogin}</span>
-          <input
-            type="checkbox"
-            checked={status.isLaunchedAtLogin}
-            onChange={(event) => {
-              const isEnabled = event.target.checked;
-              void change(() => invoke("set_launch_at_login", { isEnabled }));
-            }}
-          />
-        </label>
-        <section>
-          <div className="flex-1">
-            <h3>
-              {texts.version} {status.version}
-            </h3>
+          <h3>{texts.shortcuts.capture}</h3>
+          <div className="flex flex-wrap items-center gap-3">
+            <kbd className="ui-key">
+              {isRecording ? texts.pressKeys : status.shortcut}
+            </kbd>
+            <button
+              type="button"
+              onClick={() => {
+                setError("");
+                setIsRecording(true);
+              }}
+              onBlur={() => setIsRecording(false)}
+              className="ui-button ui-button-secondary"
+            >
+              {texts.changeKeys}
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => void change(() => invoke("open_docs"))}
-            className={TOOL_BUTTON}
-          >
-            {texts.docs}
-          </button>
-          <button
-            type="button"
-            title={describeShortcut("update")}
-            onClick={onUpdate}
-            className={OUTLINE_BUTTON}
-          >
-            {texts.checkUpdates}
-          </button>
+        </section>
+        <section>
+          <h3>{texts.launch}</h3>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={status.isLaunchedAtLogin}
+              onChange={(event) => {
+                const isEnabled = event.target.checked;
+                void change(() => invoke("set_launch_at_login", { isEnabled }));
+              }}
+              className="ui-checkbox"
+            />
+            {texts.launchAtLogin}
+          </label>
+        </section>
+        <section>
+          <h3>{texts.version}</h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="mr-1 text-muted">{status.version}</p>
+            <button
+              type="button"
+              title={describeShortcut("update")}
+              onClick={onUpdate}
+              className="ui-button ui-button-secondary"
+            >
+              {texts.checkUpdates}
+            </button>
+            <button
+              type="button"
+              onClick={() => void change(() => invoke("open_docs"))}
+              className="ui-button ui-button-quiet"
+            >
+              {texts.docs}
+            </button>
+          </div>
         </section>
       </div>
       {error && (
-        <p role="alert" className="mb-4 text-danger">
+        <p role="alert" className="ui-error mt-4">
           {error}
         </p>
       )}
-      <div className="flex items-center gap-2">
+      <div className="ui-dialog-buttons">
         <button
           type="button"
-          autoFocus
           onClick={onClose}
-          className={ACTION_BUTTON}
+          className="ui-button ui-button-secondary"
         >
           {texts.close}
         </button>
         <button
           type="button"
           onClick={onDeleteData}
-          className={`ml-auto text-danger! ${TOOL_BUTTON}`}
+          className="ui-button ui-button-quiet ml-auto text-danger"
         >
           {texts.deleteData}
         </button>
