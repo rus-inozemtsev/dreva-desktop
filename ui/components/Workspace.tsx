@@ -26,7 +26,7 @@ function NarrowHeader() {
           id={LIST_BUTTON}
           aria-expanded={isOpen}
           onClick={isOpen ? closeList : openList}
-          className="ui-button ui-button-quiet ui-button-icon ml-2"
+          className="ui-button ui-button-quiet ui-button-icon ml-2 size-7"
         >
           <Icon name="menu" />
         </button>

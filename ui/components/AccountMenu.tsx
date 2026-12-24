@@ -5,6 +5,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { AccountRow } from "@/components/AccountRow";
 import { ActionButton } from "@/components/ActionButton";
+import { Menu } from "@/components/Menu";
 import { MenuKeys } from "@/components/MenuKeys";
 import { ACCOUNT_MENU } from "@/lib/element-ids";
 import { listKeys } from "@/lib/shortcuts";
@@ -35,11 +36,10 @@ export function AccountMenu() {
         guestLabel={status ? texts.notSignedIn : ""}
         label={texts.account}
       />
-      <div
+      <Menu
         id={ACCOUNT_MENU}
-        popover="auto"
-        aria-label={texts.account}
-        className="ui-menu fixed inset-auto bottom-14 left-2 w-60"
+        label={texts.account}
+        className="bottom-14 left-2 w-60"
       >
         {isSignedIn && profile && (
           <p className="truncate px-3 pt-1 pb-2 text-xs text-muted">
@@ -84,7 +84,7 @@ export function AccountMenu() {
             </button>
           </>
         )}
-      </div>
+      </Menu>
     </>
   );
 }

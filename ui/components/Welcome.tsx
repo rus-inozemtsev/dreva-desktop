@@ -23,7 +23,7 @@ export function Welcome() {
         data-tauri-drag-region
         className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 p-6 pb-16 text-center"
       >
-        <Tree className="size-24 text-brand-text" />
+        <Tree className="size-24 text-brand-tile" />
         <h1 className="mt-4 text-2xl">{texts.welcome}</h1>
         <p className="max-w-sm text-base text-pretty text-muted">
           {texts.welcomeText}

@@ -5,6 +5,7 @@
 //! @see https://v2.tauri.app/plugin/window-state/
 //! @see https://docs.rs/tauri/latest/tauri/enum.RunEvent.html
 //! @see https://docs.rs/tauri/latest/tauri/webview/struct.WebviewWindowBuilder.html#method.from_config
+//! @see https://docs.rs/tauri/latest/tauri/webview/struct.WebviewWindowBuilder.html#method.on_page_load
 //! @see https://docs.rs/tauri/latest/tauri/scope/fs/struct.Scope.html
 //! @see https://ss64.com/mac/open.html
 
@@ -29,7 +30,7 @@ use std::{
     fs, io,
     path::{Path, PathBuf},
     process::{self, Command},
-    sync::{Arc, Mutex, PoisonError},
+    sync::{Arc, Mutex, Once, PoisonError},
     thread::{sleep, spawn},
     time::Duration,
 };
@@ -39,7 +40,7 @@ use plotno_desktop::{installer, shortcuts};
 use serde::Serialize;
 use tauri::{
     AppHandle, Emitter, Manager, RunEvent, State, WebviewWindow, WebviewWindowBuilder, WindowEvent,
-    async_runtime,
+    async_runtime, webview::PageLoadEvent,
 };
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_dialog::DialogExt;
@@ -184,9 +185,27 @@ fn open_vault(app: &AppHandle, path: &Path) -> Result<PathBuf, AppError> {
 /// Creates the hidden windows from the settings of the app. Call it when the data that their commands read is ready.
 ///
 /// - builds a window for each entry of the settings
+/// - shows the main window when its page has loaded and applied its theme
+/// - leaves the main window hidden after a launch at login
 fn create_windows(app: &AppHandle) -> tauri::Result<()> {
+    let is_login = env::args().any(|argument| argument == LOGIN_ARGUMENT);
     for config in &app.config().app.windows {
-        WebviewWindowBuilder::from_config(app, config)?.build()?;
+        let builder = WebviewWindowBuilder::from_config(app, config)?;
+        if config.label == MAIN_WINDOW && !is_login {
+            let first_load = Once::new();
+            builder
+                .on_page_load(move |window, payload| {
+                    if payload.event() == PageLoadEvent::Finished {
+                        first_load.call_once(|| {
+                            show_main(window.app_handle());
+                            installer::offer_removal(window.app_handle(), TEXTS.language);
+                        });
+                    }
+                })
+                .build()?;
+        } else {
+            builder.build()?;
+        }
     }
     Ok(())
 }
@@ -783,10 +802,6 @@ fn main() {
             shortcuts::start(app.handle(), &shortcut::OPTIONS)?;
             menu::create_tray(app.handle())?;
             create_windows(app.handle())?;
-            if !env::args().any(|argument| argument == LOGIN_ARGUMENT) {
-                show_main(app.handle());
-                installer::offer_removal(app.handle(), TEXTS.language);
-            }
             Ok(())
         })
         .build(tauri::generate_context!())

@@ -73,9 +73,10 @@ function SyncLine() {
 export function Sidebar() {
   const isOpen = useStore(isListOpen);
 
-  /** Closes the panel if there is no search that the key clears first. */
+  /** Closes the panel if there is no menu or search that the key closes first. */
   const handleKeys = (event: KeyboardEvent) => {
-    if (event.key === "Escape" && !searchText.get()) {
+    const hasMenu = document.querySelector(":popover-open") !== null;
+    if (event.key === "Escape" && !hasMenu && !searchText.get()) {
       closeList();
     }
   };

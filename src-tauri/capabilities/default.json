@@ -5,6 +5,7 @@
   "windows": ["main", "capture"],
   "permissions": [
     "core:window:allow-is-fullscreen",
+    "core:window:allow-set-background-color",
     "core:window:allow-set-theme",
     "core:window:allow-start-dragging",
     "core:window:allow-internal-toggle-maximize",
