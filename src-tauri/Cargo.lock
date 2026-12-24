@@ -104,7 +104,7 @@ dependencies = [
  "os_info",
  "smappservice-rs",
  "thiserror 2.0.24",
- "windows-registry 0.6.1",
+ "windows-registry",
 ]
 
 [[package]]
@@ -747,7 +747,7 @@ dependencies = [
 
 [[package]]
 name = "dreva"
-version = "0.5.7"
+version = "0.5.8"
 dependencies = [
  "getrandom 0.4.4",
  "notify",
@@ -1517,7 +1517,7 @@ dependencies = [
  "tokio",
  "tower-service",
  "tracing",
- "windows-registry 0.101.0",
+ "windows-registry",
 ]
 
 [[package]]
@@ -2300,6 +2300,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2a180dd8642fa45cdb7dd721cd4c11b1cadd4929ce112ebd8b9f5803cc79d536"
 dependencies = [
  "bitflags",
+ "block2",
  "dispatch2",
  "objc2",
 ]
@@ -2695,14 +2696,16 @@ dependencies = [
 
 [[package]]
 name = "plotno-desktop"
-version = "0.1.1"
-source = "git+https://github.com/rus-inozemtsev/plotno-desktop?tag=v0.1.1#63a42d7f08fb28d83f947dc84e0ae3bb71ed910f"
+version = "0.1.2"
+source = "git+https://github.com/rus-inozemtsev/plotno-desktop?tag=v0.1.2#be759cc88b576333980fc68d7c5f94afa24ae68f"
 dependencies = [
  "base64 0.23.1",
+ "block2",
  "getrandom 0.4.4",
  "keyring",
  "objc2",
  "objc2-app-kit",
+ "objc2-core-foundation",
  "objc2-foundation",
  "plist",
  "security-framework",
@@ -4782,8 +4785,8 @@ dependencies = [
  "windows-implement",
  "windows-interface",
  "windows-link 0.2.1",
- "windows-result 0.4.1",
- "windows-strings 0.5.1",
+ "windows-result",
+ "windows-strings",
 ]
 
 [[package]]
@@ -4854,19 +4857,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "02752bf7fbdcce7f2a27a742f798510f3e5ad88dbe84871e5168e2120c3d5720"
 dependencies = [
  "windows-link 0.2.1",
- "windows-result 0.4.1",
- "windows-strings 0.5.1",
-]
-
-[[package]]
-name = "windows-registry"
-version = "0.101.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "12fbe4d85e19fcacc2735a3585205c4fb144b6a434db14d4c17919f2caca2ae7"
-dependencies = [
- "windows-link 0.101.0",
- "windows-result 0.101.0",
- "windows-strings 0.101.0",
+ "windows-result",
+ "windows-strings",
 ]
 
 [[package]]
@@ -4879,30 +4871,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "windows-result"
-version = "0.101.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a02baed928b12dbc90e3a37d1504af179d275e13427510f6bcded0607c9251a7"
-dependencies = [
- "windows-link 0.101.0",
-]
-
-[[package]]
 name = "windows-strings"
 version = "0.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7837d08f69c77cf6b07689544538e017c1bfcf57e34b4c0ff58e6c2cd3b37091"
 dependencies = [
  "windows-link 0.2.1",
-]
-
-[[package]]
-name = "windows-strings"
-version = "0.101.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3301e29c2a308301e0e84fe4242684b1310864f3e15aba65b4ae41f1a44f7f95"
-dependencies = [
- "windows-link 0.101.0",
 ]
 
 [[package]]

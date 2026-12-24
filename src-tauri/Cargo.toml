@@ -1,6 +1,6 @@
 [package]
 name = "dreva"
-version = "0.5.7"
+version = "0.5.8"
 description = "Markdown notes in a folder on the Mac"
 edition = "2024"
 license = "LicenseRef-PolyForm-Strict-1.0.0-with-additional-permissions"
@@ -24,7 +24,7 @@ objc2-foundation = { version = "0.3", default-features = false, features = [
   "NSString",
   "NSURL",
 ] }
-plotno-desktop = { git = "https://github.com/rus-inozemtsev/plotno-desktop", tag = "v0.1.1" }
+plotno-desktop = { git = "https://github.com/rus-inozemtsev/plotno-desktop", tag = "v0.1.2" }
 plotno-updater = { git = "https://github.com/rus-inozemtsev/plotno-updater", tag = "v0.1.0" }
 rusqlite = { version = "0.44", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
