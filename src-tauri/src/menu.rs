@@ -4,11 +4,11 @@
 
 use tauri::{
     AppHandle, Emitter, Manager, Wry, include_image,
-    menu::{Menu, MenuBuilder, MenuItem, MenuItemBuilder, SubmenuBuilder},
+    menu::{HELP_SUBMENU_ID, Menu, MenuBuilder, MenuItem, MenuItemBuilder, SubmenuBuilder},
     tray::TrayIconBuilder,
 };
 
-use crate::{MAIN_WINDOW, messages::TEXTS, shortcut, show_main, toggle_capture};
+use crate::{MAIN_WINDOW, messages::TEXTS, open_url, shortcut, show_main, toggle_capture};
 
 /// Event about a request to find and install a new version.
 const UPDATE_EVENT: &str = "update-requested";
@@ -36,6 +36,13 @@ fn update(app: &AppHandle) {
 /// Asks the window to open the settings.
 fn open_settings(app: &AppHandle) {
     let _ = request(app, SETTINGS_EVENT);
+}
+
+/// Opens the documentation in the browser.
+fn open_docs(_app: &AppHandle) {
+    if let Err(error) = open_url(TEXTS.docs_url) {
+        eprintln!("Failed to open the documentation: {error:?}");
+    }
 }
 
 /// Asks the window to save the notes and to quit. Quits at once if the window does not answer.
@@ -91,8 +98,11 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         .fullscreen_with_text(TEXTS.full_screen)
         .close_window_with_text(TEXTS.close_window)
         .build()?;
+    let help = SubmenuBuilder::with_id(app, HELP_SUBMENU_ID, TEXTS.help)
+        .item(&item(app, TEXTS.docs, None, open_docs)?)
+        .build()?;
     MenuBuilder::new(app)
-        .items(&[&main, &file, &edit, &window])
+        .items(&[&main, &file, &edit, &window, &help])
         .build()
 }
 

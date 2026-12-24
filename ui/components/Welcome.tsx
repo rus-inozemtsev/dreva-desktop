@@ -26,7 +26,7 @@ export function Welcome({ keys, notices, onChoose }: WelcomeProps) {
         className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 p-6 pb-16 text-center"
       >
         <Tree className="size-24" isAnimated={false} />
-        <h1 className="mt-2 text-2xl">{texts.welcome}</h1>
+        <h1 className="mt-4 text-2xl">{texts.welcome}</h1>
         <p className="max-w-sm text-base text-pretty text-muted">
           {texts.welcomeText}
         </p>
@@ -34,7 +34,7 @@ export function Welcome({ keys, notices, onChoose }: WelcomeProps) {
           type="button"
           autoFocus
           onClick={onChoose}
-          className={`mt-2 ${ACTION_BUTTON}`}
+          className={`mt-4 ${ACTION_BUTTON}`}
         >
           {texts.chooseFolder}
           <kbd

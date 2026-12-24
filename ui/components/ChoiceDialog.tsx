@@ -27,7 +27,7 @@ export function ChoiceDialog({ question, onAnswer }: ChoiceDialogProps) {
   return (
     <Dialog title={title} onClose={() => onAnswer(null)}>
       {text && <p className="mt-3">{text}</p>}
-      <div className="mt-5 flex flex-wrap items-center gap-2">
+      <div className="mt-6 flex flex-wrap items-center gap-2">
         <button
           type="button"
           autoFocus

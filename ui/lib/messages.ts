@@ -25,6 +25,7 @@ interface Messages {
   retry: string;
   details: string;
   version: string;
+  docs: string;
   newVersion: string;
   checkUpdates: string;
   deleteData: string;
@@ -197,6 +198,7 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     retry: "Try again",
     details: "Details",
     version: "Version",
+    docs: "Docs",
     newVersion: "Version available:",
     checkUpdates: "Check for updates",
     deleteData: "Delete app data",
@@ -423,6 +425,7 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     retry: "Паспрабаваць яшчэ раз",
     details: "Падрабязнасці",
     version: "Версія",
+    docs: "Дакументацыя",
     newVersion: "Даступная версія",
     checkUpdates: "Праверыць абнаўленні",
     deleteData: "Выдаліць даныя праграмы",
@@ -649,6 +652,7 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     retry: "Попробовать ещё раз",
     details: "Подробности",
     version: "Версия",
+    docs: "Документация",
     newVersion: "Доступна версия",
     checkUpdates: "Проверить обновления",
     deleteData: "Удалить данные приложения",

@@ -108,7 +108,7 @@ export function SettingsDialog({
       />
       <div
         onKeyDownCapture={record}
-        className="mb-4 divide-y divide-line border-y border-line *:flex *:min-h-14 *:items-center *:gap-3 *:py-2"
+        className="mb-6 divide-y divide-line border-y border-line *:flex *:min-h-14 *:items-center *:gap-3 *:py-2"
       >
         <section>
           <h3 className="flex-1">{texts.shortcuts.capture}</h3>
@@ -149,6 +149,13 @@ export function SettingsDialog({
               </p>
             )}
           </div>
+          <button
+            type="button"
+            onClick={() => void change(() => invoke("open_docs"))}
+            className={TOOL_BUTTON}
+          >
+            {texts.docs}
+          </button>
           <button
             type="button"
             title={describeShortcut("update")}

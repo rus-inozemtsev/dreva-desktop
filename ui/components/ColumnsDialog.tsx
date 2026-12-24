@@ -63,7 +63,7 @@ export function ColumnsDialog({
       <button
         type="button"
         onClick={onClose}
-        className={`mt-5 ${ACTION_BUTTON}`}
+        className={`mt-6 ${ACTION_BUTTON}`}
       >
         {texts.close}
       </button>

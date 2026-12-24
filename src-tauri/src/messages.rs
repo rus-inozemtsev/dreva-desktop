@@ -29,6 +29,10 @@ pub struct Texts {
     pub minimize: &'static str,
     pub full_screen: &'static str,
     pub close_window: &'static str,
+    pub help: &'static str,
+    pub docs: &'static str,
+    /// Address of the documentation.
+    pub docs_url: &'static str,
 }
 
 const BE: Texts = Texts {
@@ -54,6 +58,9 @@ const BE: Texts = Texts {
     minimize: "Згарнуць",
     full_screen: "На ўвесь экран",
     close_window: "Закрыць акно",
+    help: "Даведка",
+    docs: "Дакументацыя",
+    docs_url: "https://plotno.by/be/docs/dreva",
 };
 
 const RU: Texts = Texts {
@@ -79,6 +86,9 @@ const RU: Texts = Texts {
     minimize: "Свернуть",
     full_screen: "Во весь экран",
     close_window: "Закрыть окно",
+    help: "Справка",
+    docs: "Документация",
+    docs_url: "https://plotno.by/ru/docs/dreva",
 };
 
 const EN: Texts = Texts {
@@ -104,6 +114,9 @@ const EN: Texts = Texts {
     minimize: "Minimize",
     full_screen: "Full Screen",
     close_window: "Close Window",
+    help: "Help",
+    docs: "Docs",
+    docs_url: "https://plotno.by/docs/dreva",
 };
 
 /// Returns the texts in a language, or in English if it is not supported.

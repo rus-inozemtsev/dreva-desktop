@@ -307,6 +307,12 @@ async fn open_site() -> Result<(), AppError> {
     run(|| open_url(DREVA_URL)).await
 }
 
+/// Opens the documentation of the product.
+#[tauri::command]
+async fn open_docs() -> Result<(), AppError> {
+    run(|| open_url(TEXTS.docs_url)).await
+}
+
 /// Deletes a file or a folder of the app if it exists.
 fn delete_if_exists(path: &Path) -> Result<(), AppError> {
     let result = if path.is_dir() {
@@ -686,6 +692,7 @@ fn main() {
             set_shortcut,
             set_launch_at_login,
             open_site,
+            open_docs,
             delete_data,
             restore_folder,
             choose_folder,
