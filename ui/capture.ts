@@ -7,6 +7,7 @@ import { errorText, locale, texts, withKeys } from "~/lib/messages";
 import { deriveTitle } from "@/lib/paths";
 import { loadStatus } from "~/lib/status";
 import { markInactiveWindow } from "~/lib/window-state";
+import { watchWindowTheme } from "~/lib/window-theme";
 
 /** Key under which the unsaved text is stored. */
 const DRAFT_KEY = "draft";
@@ -87,6 +88,7 @@ content.value = localStorage.getItem(DRAFT_KEY) ?? "";
 find("save-label").textContent = texts.save;
 find("open-label").textContent = texts.allNotes;
 markInactiveWindow();
+watchWindowTheme();
 void loadHint();
 refresh();
 

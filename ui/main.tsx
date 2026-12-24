@@ -6,6 +6,7 @@ import { takeMacShortcuts } from "@/lib/shortcuts";
 import { App } from "~/components/App";
 import { locale } from "~/lib/messages";
 import { markInactiveWindow } from "~/lib/window-state";
+import { watchWindowTheme } from "~/lib/window-theme";
 
 const container = document.getElementById("root");
 if (!container) {
@@ -14,4 +15,5 @@ if (!container) {
 document.documentElement.lang = locale;
 takeMacShortcuts();
 markInactiveWindow();
+watchWindowTheme();
 createRoot(container).render(<App />);

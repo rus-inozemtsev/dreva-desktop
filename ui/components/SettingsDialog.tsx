@@ -5,6 +5,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { type KeyboardEvent, useState } from "react";
 import { Dialog } from "@/components/Dialog";
+import { ThemeField } from "@/components/ThemeField";
 import { listKeys } from "@/lib/shortcuts";
 import { useStore } from "@/lib/store";
 import { SyncSection } from "~/components/SyncSection";
@@ -16,7 +17,7 @@ import { dialog } from "~/lib/window-stores";
 /** Codes of the modifier keys. */
 const MODIFIER_CODE = /^(Control|Alt|Shift|Meta)(Left|Right)$/;
 
-/** Settings: the sync, the global key, the launch at login, the updates and the data. */
+/** Settings: the sync, the color theme, the global key, the launch at login, the updates and the data. */
 export function SettingsDialog() {
   const status = useStore(appStatus);
   const [isRecording, setIsRecording] = useState(false);
@@ -84,6 +85,7 @@ export function SettingsDialog() {
     >
       <div onKeyDownCapture={record} className="ui-settings">
         <SyncSection status={status} />
+        <ThemeField />
         <section>
           <h3>{texts.shortcuts.capture}</h3>
           <div className="flex flex-wrap items-center gap-3">
