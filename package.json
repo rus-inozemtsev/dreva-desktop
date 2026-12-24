@@ -2,7 +2,7 @@
   "name": "dreva-desktop",
   "private": true,
   "license": "LicenseRef-PolyForm-Strict-1.0.0-with-additional-permissions",
-  "version": "0.5.5",
+  "version": "0.5.6",
   "type": "module",
   "scripts": {
     "icons": "bun scripts/icons.ts",
