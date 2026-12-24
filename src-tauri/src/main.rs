@@ -301,10 +301,10 @@ async fn set_launch_at_login(app: AppHandle, is_enabled: bool) -> Result<(), App
     .await
 }
 
-/// Opens the website of the product.
+/// Opens the notes on the website.
 #[tauri::command]
 async fn open_site() -> Result<(), AppError> {
-    run(|| open_url(DREVA_URL)).await
+    run(|| open_url(&format!("{DREVA_URL}/app"))).await
 }
 
 /// Opens the documentation of the product.
@@ -726,6 +726,9 @@ fn main() {
             quit
         ])
         .on_window_event(|window, event| {
+            if let WindowEvent::Focused(true) = event {
+                updates::check_on_focus(window.app_handle());
+            }
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
                 let result = if window.label() == CAPTURE_WINDOW {

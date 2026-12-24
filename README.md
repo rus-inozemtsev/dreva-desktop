@@ -95,7 +95,7 @@ If the app runs from its disk image, it offers to move itself to `Applications`.
 
 ## Updates
 
-The app checks for a new version at launch and every 6 hours, shows a line under the header and installs the version when you agree. `Check for Updates` in the menu does it at once. The app accepts only archives that are signed with the update key.
+The app checks for a new version at launch, every hour by the system clock and when a window receives the focus after that time. It shows a line under the header and installs the version when you agree. `Check for Updates` in the menu does it at once. The app accepts only archives that are signed with the update key.
 
 ## Development
 
