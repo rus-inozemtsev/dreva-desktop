@@ -60,7 +60,7 @@ export function TreeButton({
           }
         }
       }}
-      className={`flex w-full min-w-0 items-center gap-1.5 rounded-lg px-2 py-1 text-left text-base outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-foreground/30 aria-[current=page]:bg-line/60 ${isTarget ? "ring-2 ring-danger" : ""}`}
+      className={`flex w-full min-w-0 items-center gap-1.5 rounded-md px-2 py-1 text-left text-sm outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-foreground/30 aria-[current=page]:bg-line/60 ${isTarget ? "ring-2 ring-danger" : ""}`}
     >
       {children}
     </button>

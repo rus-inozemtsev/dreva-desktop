@@ -6,6 +6,7 @@ import { type KeyboardEvent, type ReactNode, useEffect, useRef } from "react";
 /** Properties of the dialog. */
 interface DialogProps {
   title: string;
+  isWide?: boolean;
   onClose: () => void;
   children: ReactNode;
 }
@@ -22,7 +23,7 @@ function moveBetweenButtons(event: KeyboardEvent<HTMLElement>): void {
 }
 
 /** Modal dialog that closes with Escape. */
-export function Dialog({ title, onClose, children }: DialogProps) {
+export function Dialog({ title, isWide, onClose, children }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -40,9 +41,9 @@ export function Dialog({ title, onClose, children }: DialogProps) {
         onClose();
       }}
       onKeyDown={moveBetweenButtons}
-      className="m-auto w-full max-w-md rounded-2xl bg-background p-6 text-foreground backdrop:bg-foreground/30"
+      className={`m-auto w-[calc(100%-2rem)] rounded-2xl bg-background p-6 text-foreground backdrop:bg-foreground/30 ${isWide ? "max-w-3xl" : "max-w-md"}`}
     >
-      <h2 className="text-2xl">{title}</h2>
+      <h2 className="text-xl">{title}</h2>
       {children}
     </dialog>
   );

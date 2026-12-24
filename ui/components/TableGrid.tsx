@@ -142,7 +142,7 @@ export function TableGrid({
           focused.current = null;
         }
       }}
-      className="min-w-full border-collapse text-base"
+      className="min-w-full border-collapse text-sm"
     >
       <thead>
         <tr>
@@ -172,7 +172,7 @@ export function TableGrid({
                     moveColumn(index, event.key === "ArrowLeft" ? -1 : 1);
                   }
                 }}
-                className={`cursor-default border-b border-foreground/30 px-3 py-2 text-left font-heading font-semibold whitespace-nowrap select-none ${FOCUS}`}
+                className={`cursor-default border-b border-foreground/30 px-3 py-2 text-left font-semibold whitespace-nowrap text-muted select-none ${FOCUS}`}
               >
                 {labelOf(column, labels)}
                 {key && (key.isDescending ? " ↓" : " ↑")}
@@ -225,7 +225,7 @@ export function TableGrid({
                       act();
                     }
                   }}
-                  className={`max-w-80 border-b border-line px-3 py-1.5 align-top ${kind === "number" || kind === "date" ? "tabular-nums whitespace-nowrap" : ""} ${FOCUS}`}
+                  className={`max-w-80 border-b border-line px-3 py-2 align-top ${kind === "number" || kind === "date" ? "tabular-nums whitespace-nowrap" : ""} ${FOCUS}`}
                 >
                   {editing === id && text !== null ? (
                     <input
@@ -266,7 +266,7 @@ export function TableGrid({
                       type="button"
                       tabIndex={-1}
                       onClick={() => onOpen(path)}
-                      className="text-left hover:underline"
+                      className="min-w-40 text-left font-medium hover:underline"
                     >
                       {titleOf(path)}
                     </button>
@@ -277,7 +277,7 @@ export function TableGrid({
                       aria-label={labelOf(column, labels)}
                       checked={value === true}
                       onChange={act}
-                      className="size-4 accent-foreground"
+                      className="block"
                     />
                   ) : (
                     <span className="line-clamp-3 break-words">

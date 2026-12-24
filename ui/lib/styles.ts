@@ -9,3 +9,11 @@ export const TEXT_BUTTON =
 /** Styles of an input field. */
 export const FIELD =
   "w-full rounded-lg border border-line bg-white px-3 py-2 outline-none focus-visible:border-foreground";
+
+/** Styles of a button in a toolbar. */
+export const TOOL_BUTTON =
+  "inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium whitespace-nowrap text-muted outline-none hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-foreground/30";
+
+/** Styles of a secondary button with a border. */
+export const OUTLINE_BUTTON =
+  "inline-flex shrink-0 items-center gap-1.5 rounded-md border border-foreground/20 bg-white px-2.5 py-1 text-sm font-semibold whitespace-nowrap outline-none hover:border-foreground/50 focus-visible:ring-2 focus-visible:ring-foreground/30";

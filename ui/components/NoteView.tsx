@@ -11,7 +11,9 @@ import {
   useSyncExternalStore,
 } from "react";
 import { Editor } from "@/components/Editor";
+import { Icon } from "@/components/Icon";
 import { Preview } from "@/components/Preview";
+import { ToolButton } from "@/components/ToolButton";
 import { flattenTree } from "@/lib/folders";
 import { errorText, texts } from "@/lib/messages";
 import type { NoteSession, Resolution } from "@/lib/note-session";
@@ -24,7 +26,7 @@ import {
   withTitle,
 } from "@/lib/paths";
 import { useShortcuts } from "@/lib/shortcuts";
-import { TEXT_BUTTON } from "@/lib/styles";
+import { TEXT_BUTTON, TOOL_BUTTON } from "@/lib/styles";
 import type { Contents } from "@/lib/types";
 
 /** Indentation of one level of the folder list. */
@@ -171,7 +173,63 @@ export function NoteView({
   }[state];
 
   return (
-    <article className="flex min-w-0 flex-col gap-5">
+    <article className="flex min-w-0 flex-col gap-4">
+      <div className="-mx-2 flex items-center gap-1">
+        <label className={`min-w-0 shrink! ${TOOL_BUTTON}`}>
+          <Icon name="folder" />
+          <select
+            ref={folderRef}
+            aria-label={texts.folder}
+            value={folderOf(path) ?? ""}
+            onChange={(event) => {
+              const folder = event.target.value || null;
+              void run(() => onMove(path, joinPath(folder, fileName(path))));
+            }}
+            className="field-sizing-content max-w-40 appearance-none truncate bg-transparent outline-none focus-visible:underline"
+          >
+            <option value="">{texts.noFolder}</option>
+            {flattenTree(contents.folders).map(({ folder, depth }) => (
+              <option key={folder.id} value={folder.id}>
+                {INDENT.repeat(depth)}
+                {folder.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <span
+          role="status"
+          className={`min-w-0 flex-1 truncate px-2 text-sm ${state === "failed" ? "text-danger" : "text-muted"}`}
+        >
+          {status}
+        </span>
+        <ToolButton
+          icon={isEditing ? "read" : "edit"}
+          label={isEditing ? texts.read : texts.edit}
+          shortcut="toggleEditing"
+          hasLabel
+          onClick={onToggleEditing}
+        />
+        <ToolButton
+          icon="reveal"
+          label={texts.reveal}
+          shortcut="reveal"
+          onClick={reveal}
+        />
+        {onUpload && (
+          <ToolButton
+            icon="upload"
+            label={texts.upload}
+            shortcut="upload"
+            onClick={onUpload}
+          />
+        )}
+        <ToolButton
+          icon="trash"
+          label={texts.remove}
+          shortcut="remove"
+          onClick={onRemove}
+        />
+      </div>
       <input
         ref={titleRef}
         value={title}
@@ -190,46 +248,6 @@ export function NoteView({
         }}
         className="w-full bg-transparent font-heading text-3xl font-semibold tracking-tight outline-none"
       />
-      <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2 text-base">
-        <button type="button" onClick={onToggleEditing} className={TEXT_BUTTON}>
-          {isEditing ? texts.read : texts.edit}
-        </button>
-        <select
-          ref={folderRef}
-          aria-label={texts.folder}
-          value={folderOf(path) ?? ""}
-          onChange={(event) => {
-            const folder = event.target.value || null;
-            void run(() => onMove(path, joinPath(folder, fileName(path))));
-          }}
-          className="max-w-48 truncate bg-transparent outline-none hover:underline focus-visible:underline"
-        >
-          <option value="">{texts.noFolder}</option>
-          {flattenTree(contents.folders).map(({ folder, depth }) => (
-            <option key={folder.id} value={folder.id}>
-              {INDENT.repeat(depth)}
-              {folder.name}
-            </option>
-          ))}
-        </select>
-        <button type="button" onClick={reveal} className={TEXT_BUTTON}>
-          {texts.reveal}
-        </button>
-        {onUpload && (
-          <button type="button" onClick={onUpload} className={TEXT_BUTTON}>
-            {texts.upload}
-          </button>
-        )}
-        <button type="button" onClick={onRemove} className={TEXT_BUTTON}>
-          {texts.remove}
-        </button>
-        <span
-          role="status"
-          className={`ml-auto ${state === "failed" ? "text-danger" : "text-muted"}`}
-        >
-          {status}
-        </span>
-      </div>
 
       {error && (
         <p role="alert" className="text-danger">
@@ -297,9 +315,9 @@ export function NoteView({
       </div>
 
       {backlinks.length > 0 && (
-        <section className="mt-6 border-t border-line pt-4">
-          <h2 className="text-lg">{texts.backlinks}</h2>
-          <ul className="mt-1">
+        <section className="mt-6 border-t border-line pt-4 text-sm">
+          <h2 className="text-sm text-muted">{texts.backlinks}</h2>
+          <ul className="mt-2 space-y-1">
             {backlinks.map((source) => (
               <li key={source}>
                 <button

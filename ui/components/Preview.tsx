@@ -67,7 +67,7 @@ export function Preview({
                 <button
                   type="button"
                   onClick={() => (note ? onOpen(note) : onCreate(target ?? ""))}
-                  className={`border-b text-danger outline-none hover:border-danger focus-visible:border-danger ${note ? "border-danger/30" : "border-dashed border-danger/50 opacity-70"}`}
+                  className={`inline border-b text-left text-danger outline-none hover:border-danger focus-visible:border-danger ${note ? "border-danger/30" : "border-dashed border-danger/50 opacity-70"}`}
                 >
                   {children}
                 </button>

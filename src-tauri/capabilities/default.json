@@ -4,6 +4,7 @@
   "description": "Lets the user move the windows by their headers and the windows receive events",
   "windows": ["main", "capture"],
   "permissions": [
+    "core:window:allow-is-fullscreen",
     "core:window:allow-start-dragging",
     "core:window:allow-internal-toggle-maximize",
     "core:event:allow-listen",

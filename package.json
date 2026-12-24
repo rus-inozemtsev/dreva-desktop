@@ -2,7 +2,7 @@
   "name": "dreva-desktop",
   "private": true,
   "license": "Apache-2.0",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "type": "module",
   "scripts": {
     "icons": "bun scripts/icons.ts",
@@ -14,8 +14,6 @@
     "build:ui": "bun scripts/build-ui.ts"
   },
   "devDependencies": {
-    "@fontsource-variable/manrope": "5.3.2",
-    "@fontsource/kurale": "5.3.1",
     "@tauri-apps/cli": "^2",
     "@types/bun": "^1.5.0",
     "@types/mdast": "4.0.4",

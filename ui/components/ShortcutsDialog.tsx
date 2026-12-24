@@ -22,11 +22,11 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
     { keys: "⌥Tab", text: texts.shortcuts.buttons },
   ];
   return (
-    <Dialog title={texts.keyboard} onClose={onClose}>
-      <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-base">
+    <Dialog title={texts.keyboard} isWide onClose={onClose}>
+      <dl className="mt-4 columns-2 gap-x-8 text-sm">
         {rows.map(({ keys, text }) => (
-          <div key={keys} className="contents">
-            <dt className="font-heading font-semibold whitespace-nowrap">
+          <div key={keys} className="flex break-inside-avoid gap-3 py-1">
+            <dt className="w-20 shrink-0 font-semibold whitespace-nowrap">
               {keys}
             </dt>
             <dd>{text}</dd>

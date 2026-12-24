@@ -12,7 +12,7 @@
     "windows": [
       {
         "label": "main",
-        "trafficLightPosition": { "x": 16, "y": 26 },
+        "trafficLightPosition": { "x": 16, "y": 30 },
         "title": "Dreva",
         "width": 1080,
         "height": 720,

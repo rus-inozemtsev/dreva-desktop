@@ -12,14 +12,16 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { Brand } from "@/components/Brand";
 import type { Question } from "@/components/ChoiceDialog";
+import { EmptyState, type StartAction } from "@/components/EmptyState";
 import { FolderDialog, type FolderValues } from "@/components/FolderDialog";
+import { Icon } from "@/components/Icon";
 import { groupByParent, NoteTree } from "@/components/NoteTree";
 import { NoteView } from "@/components/NoteView";
 import { ShortcutsDialog } from "@/components/ShortcutsDialog";
 import { SyncDialog } from "@/components/SyncDialog";
 import { TableView } from "@/components/TableView";
+import { ToolButton } from "@/components/ToolButton";
 import { NEW_TABLE } from "@/lib/base-file";
 import { allowDrop, type DroppedItem, readDrop } from "@/lib/drag";
 import { loadContents } from "@/lib/folder";
@@ -45,10 +47,12 @@ import {
   titleOf,
 } from "@/lib/paths";
 import { describeShortcut, useShortcuts } from "@/lib/shortcuts";
-import { FIELD, PRIMARY_BUTTON, TEXT_BUTTON } from "@/lib/styles";
+import { plainText } from "@/lib/plain-text";
+import { FIELD, OUTLINE_BUTTON, TOOL_BUTTON } from "@/lib/styles";
 import { describeSync, isConflict, useSync } from "@/lib/sync";
 import type { Contents, Folder, FoundNote } from "@/lib/types";
 import { useDebounced } from "@/lib/use-debounced";
+import { useFullScreen } from "@/lib/use-full-screen";
 
 /** Pause in typing after which the search starts, in milliseconds. */
 const SEARCH_DELAY = 200;
@@ -91,6 +95,7 @@ export function Workspace({
   const [selectedFolder, setSelectedFolder] = useState<string | null>(null);
   const [form, setForm] = useState<{ folder?: Folder } | null>(null);
   const [notice, setNotice] = useState("");
+  const [isLoaded, setIsLoaded] = useState(false);
   const [search, setSearch] = useState("");
   const [found, setFound] = useState<FoundNote[]>([]);
   const [isEditing, setIsEditing] = useState(false);
@@ -98,6 +103,7 @@ export function Workspace({
   const [isSignedIn, setIsSignedIn] = useState(false);
   const [hasSync, setHasSync] = useState(false);
   const sync = useSync();
+  const isFullScreen = useFullScreen();
   const openFolders = useOpenFolders();
   const searchRef = useRef<HTMLInputElement>(null);
   const latestOpening = useRef(0);
@@ -333,6 +339,7 @@ export function Workspace({
       await open(path);
       setNotice("");
     }
+    setIsLoaded(true);
   });
   const update = useEffectEvent(() => void refresh());
 
@@ -379,86 +386,132 @@ export function Workspace({
 
   const message = notice || error;
 
+  const startActions: StartAction[] = [
+    {
+      icon: "plus",
+      label: texts.newNote,
+      shortcut: "newNote",
+      run: () => void createNote(texts.newNote, folderId),
+    },
+    {
+      icon: "search",
+      label: texts.search,
+      shortcut: "search",
+      run: () => searchRef.current?.select(),
+    },
+    {
+      icon: "table",
+      label: texts.newTable,
+      shortcut: "newTable",
+      run: () => void createTable(),
+    },
+    {
+      icon: "folder",
+      label: texts.otherFolder,
+      shortcut: "openFolder",
+      run: onChooseFolder,
+    },
+    {
+      icon: "keyboard",
+      label: texts.keyboard,
+      shortcut: "help",
+      run: () => setHasHelp(true),
+    },
+  ];
+
   return (
     <div className="flex h-screen flex-col">
       <header
         data-tauri-drag-region
-        className="flex shrink-0 items-center gap-5 pt-2.5 pr-6 pb-2 pl-22 text-base"
+        className={`flex h-14 shrink-0 items-center gap-1 border-b border-line pr-3 ${isFullScreen ? "pl-4" : "pl-22"}`}
       >
-        <span className="pointer-events-none">
-          <Brand />
-        </span>
+        <span className="pointer-events-none text-sm font-semibold">Dreva</span>
         <button
           type="button"
-          title={root}
+          title={`${root}\n${texts.otherFolder} ${describeShortcut("openFolder")}`}
           onClick={onChooseFolder}
-          className={`max-w-72 truncate ${TEXT_BUTTON}`}
+          className={`ml-2 min-w-0 shrink! ${TOOL_BUTTON}`}
         >
-          {fileName(root)}
+          <Icon name="folder" />
+          <span className="max-w-60 truncate">{fileName(root)}</span>
+          <Icon name="chevron" className="size-3 rotate-90" />
         </button>
-        <span data-tauri-drag-region className="flex-1" />
+        <span data-tauri-drag-region className="h-full flex-1" />
         {newVersion && (
-          <button type="button" onClick={onUpdate} className={TEXT_BUTTON}>
+          <button
+            type="button"
+            onClick={onUpdate}
+            className={`mr-1 ${OUTLINE_BUTTON}`}
+          >
+            <Icon name="download" />
             {texts.update} {newVersion}
           </button>
         )}
-        <button
-          type="button"
+        <ToolButton
+          icon="keyboard"
+          label={texts.keyboard}
+          shortcut="help"
           onClick={() => setHasHelp(true)}
-          className={TEXT_BUTTON}
-        >
-          {texts.keyboard} {describeShortcut("help")}
-        </button>
-        <button
-          type="button"
+        />
+        <ToolButton
+          icon="sync"
+          label={describeSync(sync.status)}
+          shortcut="sync"
+          hasLabel
+          isCompact
           onClick={() => setHasSync(true)}
-          className={TEXT_BUTTON}
-        >
-          {describeSync(sync.status)}
-        </button>
+        />
         <button
           type="button"
+          title={describeShortcut("account")}
           onClick={() => void toggleAccount()}
-          className={TEXT_BUTTON}
+          className={TOOL_BUTTON}
         >
           {isSignedIn ? texts.signOut : texts.signIn}
         </button>
       </header>
+      {message && (
+        <p
+          role="status"
+          className="shrink-0 border-b border-line bg-white px-4 py-2 text-sm text-danger select-text"
+        >
+          {message}
+        </p>
+      )}
 
-      <div className="grid min-h-0 flex-1 grid-cols-[17rem_minmax(0,1fr)]">
+      <div className="grid min-h-0 flex-1 grid-cols-[16rem_minmax(0,1fr)]">
         <aside
           onKeyDown={moveFocus}
-          className="flex min-h-0 flex-col gap-4 border-r border-line px-4 pt-3"
+          className="flex min-h-0 min-w-0 flex-col gap-3 border-r border-line bg-hover/40 px-3 pt-3"
         >
-          <input
-            ref={searchRef}
-            data-list-item
-            type="search"
-            autoCorrect="off"
-            spellCheck={false}
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            onKeyDown={(event) => {
-              if (
-                event.key === "Enter" &&
-                !event.nativeEvent.isComposing &&
-                query === search.trim() &&
-                found[0]
-              ) {
-                void open(found[0].path);
-              }
-            }}
-            placeholder={`${texts.search} ${describeShortcut("search")}`}
-            aria-label={texts.search}
-            className={FIELD}
-          />
-          <button
-            type="button"
-            onClick={() => void createNote(texts.newNote, folderId)}
-            className={`self-start ${PRIMARY_BUTTON}`}
-          >
-            {texts.newNote} {describeShortcut("newNote")}
-          </button>
+          <label className="relative block">
+            <Icon
+              name="search"
+              className="absolute top-1/2 left-2.5 -translate-y-1/2 text-muted"
+            />
+            <input
+              ref={searchRef}
+              data-list-item
+              type="search"
+              autoCorrect="off"
+              spellCheck={false}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              onKeyDown={(event) => {
+                if (
+                  event.key === "Enter" &&
+                  !event.nativeEvent.isComposing &&
+                  query === search.trim() &&
+                  found[0]
+                ) {
+                  void open(found[0].path);
+                }
+              }}
+              placeholder={`${texts.search} ${describeShortcut("search")}`}
+              aria-label={texts.search}
+              className={`appearance-none py-1.5! pl-8! text-sm ${FIELD}`}
+            />
+          </label>
 
           {query ? (
             <ul className="min-h-0 flex-1 overflow-y-auto pb-6">
@@ -469,88 +522,94 @@ export function Workspace({
                     data-list-item
                     aria-current={path === noteId ? "page" : undefined}
                     onClick={() => void open(path)}
-                    className="block w-full rounded-lg px-2 py-1.5 text-left outline-none hover:bg-hover focus-visible:bg-hover aria-[current=page]:bg-line/60"
+                    className="block w-full rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-hover focus-visible:bg-hover aria-[current=page]:bg-line/60"
                   >
-                    <span className="block truncate">{titleOf(path)}</span>
-                    <span className="line-clamp-2 text-base leading-snug text-muted">
-                      {excerpt}
+                    <span className="block truncate font-medium">
+                      {titleOf(path)}
+                    </span>
+                    <span className="line-clamp-2 leading-snug text-muted">
+                      {plainText(excerpt)}
                     </span>
                   </button>
                 </li>
               ))}
               {found.length === 0 && (
-                <li className="px-2 text-muted">{texts.nothingFound}</li>
+                <li className="px-2 text-sm text-muted">
+                  {texts.nothingFound}
+                </li>
               )}
             </ul>
           ) : (
-            <nav
-              aria-label={texts.notes}
-              onDragOver={allowDrop}
-              onDrop={(event) => {
-                const item = readDrop(event);
-                if (item) {
-                  drop(item, null);
-                }
-              }}
-              className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-6"
-            >
-              <NoteTree
-                branches={branches}
-                noteId={noteId}
-                folderId={folderId}
-                openFolders={openFolders.folders}
-                onToggleFolder={openFolders.toggle}
-                onOpenNote={(path) => void open(path)}
-                onSelectFolder={(id) =>
-                  setSelectedFolder(id === folderId ? null : id)
-                }
-                onDropItem={drop}
-              />
-              <div className="flex flex-wrap gap-x-5 gap-y-2 px-2">
-                <button
-                  type="button"
-                  onClick={() => setForm({})}
-                  className={TEXT_BUTTON}
-                >
-                  {texts.newFolder}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void createTable()}
-                  className={TEXT_BUTTON}
-                >
-                  {texts.newTable}
-                </button>
+            <>
+              <div className="flex items-center">
+                <h2 className="mr-auto truncate px-2 text-sm text-muted">
+                  {folder ? folder.name : texts.notes}
+                </h2>
                 {folder && (
                   <>
-                    <button
-                      type="button"
+                    <ToolButton
+                      icon="edit"
+                      label={texts.editFolder}
+                      shortcut="editFolder"
                       onClick={() => setForm({ folder })}
-                      className={TEXT_BUTTON}
-                    >
-                      {texts.editFolder}
-                    </button>
-                    <button
-                      type="button"
+                    />
+                    <ToolButton
+                      icon="trash"
+                      label={texts.removeFolder}
+                      shortcut="removeFolder"
                       onClick={removeFolder}
-                      className={TEXT_BUTTON}
-                    >
-                      {texts.remove}
-                    </button>
+                    />
                   </>
                 )}
+                <ToolButton
+                  icon="newFolder"
+                  label={texts.newFolder}
+                  shortcut="newFolder"
+                  onClick={() => setForm({})}
+                />
+                <ToolButton
+                  icon="table"
+                  label={texts.newTable}
+                  shortcut="newTable"
+                  onClick={() => void createTable()}
+                />
+                <ToolButton
+                  icon="plus"
+                  label={texts.newNote}
+                  shortcut="newNote"
+                  onClick={() => void createNote(texts.newNote, folderId)}
+                />
               </div>
-            </nav>
+              <nav
+                aria-label={texts.notes}
+                onDragOver={allowDrop}
+                onDrop={(event) => {
+                  const item = readDrop(event);
+                  if (item) {
+                    drop(item, null);
+                  }
+                }}
+                className="min-h-0 flex-1 overflow-y-auto pb-6"
+              >
+                <NoteTree
+                  branches={branches}
+                  noteId={noteId}
+                  folderId={folderId}
+                  openFolders={openFolders.folders}
+                  onToggleFolder={openFolders.toggle}
+                  onOpenNote={(path) => void open(path)}
+                  onSelectFolder={(id) =>
+                    setSelectedFolder(id === folderId ? null : id)
+                  }
+                  onDropItem={drop}
+                />
+              </nav>
+            </>
           )}
         </aside>
 
-        <main className="min-w-0 overflow-y-auto px-10 pt-3 pb-10">
-          <div className={`mx-auto ${table ? "max-w-6xl" : "max-w-3xl"}`}>
-            {message && (
-              <p role="status" className="mb-4 text-danger">
-                {message}
-              </p>
-            )}
+        <main className="min-w-0 overflow-y-auto px-6 pt-3 pb-10 lg:px-10">
+          <div className={`mx-auto h-full ${table ? "" : "max-w-3xl"}`}>
             {table ? (
               <TableView
                 path={table}
@@ -576,7 +635,12 @@ export function Workspace({
                 }
               />
             ) : (
-              <p className="text-muted">{texts.empty}</p>
+              isLoaded && (
+                <EmptyState
+                  isNew={contents.notes.length + contents.tables.length === 0}
+                  actions={startActions}
+                />
+              )
             )}
           </div>
         </main>

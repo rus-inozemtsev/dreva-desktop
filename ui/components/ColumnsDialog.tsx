@@ -35,12 +35,12 @@ export function ColumnsDialog({
   );
   return (
     <Dialog title={texts.columns} onClose={onClose}>
-      <ul className="mt-4 max-h-96 space-y-1 overflow-y-auto p-1">
+      <ul className="mt-4 max-h-[50vh] overflow-y-auto border-y border-line py-1 text-sm outline-none">
         {[...options, ...others].map((option, index) => {
           const isShown = columns.some((column) => isEqual(column, option));
           return (
             <li key={formatColumn(option)}>
-              <label className="flex items-center gap-3">
+              <label className="flex items-center gap-3 rounded-md px-2 py-1 hover:bg-hover">
                 <input
                   type="checkbox"
                   autoFocus={index === 0}
@@ -53,7 +53,6 @@ export function ColumnsDialog({
                         : [...columns, option],
                     )
                   }
-                  className="size-4 accent-foreground"
                 />
                 {labelOf(option, labels)}
               </label>

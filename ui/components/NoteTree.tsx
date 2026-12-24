@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import { TreeButton } from "@/components/TreeButton";
 import type { DroppedItem } from "@/lib/drag";
 import { isTable } from "@/lib/paths";
@@ -12,7 +13,15 @@ interface Branch {
 /** Folders and notes by their parents. */
 export type Branches = Map<string | null, Branch>;
 
-/** Groups the contents of the opened folder by their parents. */
+/** Order of names in which numbers go by their values. */
+const COLLATOR = new Intl.Collator(undefined, { numeric: true });
+
+/**
+ * Groups the contents of the opened folder by their parents.
+ *
+ * - adds each folder and each file to its parent
+ * - sorts the folders and the files of each parent by name
+ */
 export function groupByParent({ folders, notes, tables }: Contents): Branches {
   const branches: Branches = new Map();
   const branchOf = (parent: string | null) => {
@@ -25,6 +34,14 @@ export function groupByParent({ folders, notes, tables }: Contents): Branches {
   }
   for (const note of [...tables, ...notes]) {
     branchOf(note.folderId).notes.push(note);
+  }
+  for (const branch of branches.values()) {
+    branch.folders.sort((first, second) =>
+      COLLATOR.compare(first.name, second.name),
+    );
+    branch.notes.sort((first, second) =>
+      COLLATOR.compare(first.title, second.title),
+    );
   }
   return branches;
 }
@@ -64,21 +81,18 @@ function FolderNode({ folder, ...tree }: FolderNodeProps) {
         }}
         onDropItem={(item) => tree.onDropItem(item, folder.id)}
       >
-        <svg
-          viewBox="0 0 10 10"
-          aria-hidden="true"
-          className={`size-2.5 shrink-0 fill-none stroke-current stroke-2 text-muted ${isOpen ? "rotate-90" : ""}`}
-        >
-          <path d="M3 1l4 4-4 4" />
-        </svg>
+        <Icon
+          name="chevron"
+          className={`-ml-1 text-muted ${isOpen ? "rotate-90" : ""}`}
+        />
         <span
-          className={`truncate font-heading font-semibold ${tree.folderId === folder.id ? "text-danger" : ""}`}
+          className={`truncate font-semibold ${tree.folderId === folder.id ? "text-danger" : ""}`}
         >
           {folder.name}
         </span>
       </TreeButton>
       {isOpen && (
-        <div className="ml-3 border-l border-line pl-2">
+        <div className="ml-3 border-l border-line pl-1.5">
           <NoteTree {...tree} parentId={folder.id} />
         </div>
       )}
@@ -101,15 +115,7 @@ export function NoteTree({ parentId = null, ...tree }: NoteTreeProps) {
             isCurrent={tree.noteId === note.id}
             onSelect={() => tree.onOpenNote(note.id)}
           >
-            {isTable(note.id) && (
-              <svg
-                viewBox="0 0 12 12"
-                aria-hidden="true"
-                className="size-3 shrink-0 fill-none stroke-current text-muted"
-              >
-                <path d="M1 1.5h10v9H1zM1 4.5h10M5 4.5v6" />
-              </svg>
-            )}
+            {isTable(note.id) && <Icon name="table" className="text-muted" />}
             <span className="truncate">{note.title}</span>
           </TreeButton>
         </li>

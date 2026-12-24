@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { Icon } from "@/components/Icon";
 import {
   type Condition,
   formatCondition,
@@ -11,7 +12,7 @@ import {
 import { formatColumn, parseColumn } from "@/lib/expressions";
 import { describeFilter, type FilterNode, type Mode } from "@/lib/base-file";
 import { texts } from "@/lib/messages";
-import { TEXT_BUTTON } from "@/lib/styles";
+import { TOOL_BUTTON } from "@/lib/styles";
 import {
   type KnownProperty,
   kindOf,
@@ -22,7 +23,7 @@ import type { Folder } from "@/lib/types";
 
 /** Styles of a field of a condition. */
 const FIELD =
-  "min-w-0 max-w-56 rounded-lg border border-line bg-white px-2 py-1 outline-none focus-visible:border-foreground";
+  "h-8 min-w-0 max-w-56 rounded-md border border-line bg-white px-2 py-1 outline-none focus-visible:border-foreground";
 
 /** Condition of a new row. */
 const NEW_CONDITION: Condition = {
@@ -203,9 +204,9 @@ function ConditionRow({
         aria-label={texts.removeFilter}
         title={texts.removeFilter}
         onClick={onRemove}
-        className="rounded-lg px-2 py-1 text-muted outline-none hover:text-foreground focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-foreground/30"
+        className={TOOL_BUTTON}
       >
-        ×
+        <Icon name="close" />
       </button>
     </li>
   );
@@ -236,7 +237,10 @@ export function FilterForm({
   const names = { and: texts.allOf, or: texts.anyOf, not: texts.noneOf };
 
   return (
-    <section aria-label={texts.filters} className="space-y-2 text-base">
+    <section
+      aria-label={texts.filters}
+      className="space-y-2 rounded-xl border border-line bg-hover/40 p-3 text-sm"
+    >
       {common && (
         <p className="text-muted">
           {texts.everyView} <code>{describeFilter(common)}</code>
@@ -283,9 +287,9 @@ export function FilterForm({
                 aria-label={texts.removeFilter}
                 title={texts.removeFilter}
                 onClick={remove}
-                className="rounded-lg px-2 py-1 text-muted outline-none hover:text-foreground focus-visible:text-foreground"
+                className={TOOL_BUTTON}
               >
-                ×
+                <Icon name="close" />
               </button>
             </li>
           );
@@ -309,8 +313,9 @@ export function FilterForm({
         <button
           type="button"
           onClick={() => setHasDraft(true)}
-          className={TEXT_BUTTON}
+          className={TOOL_BUTTON}
         >
+          <Icon name="plus" />
           {texts.addFilter}
         </button>
       )}

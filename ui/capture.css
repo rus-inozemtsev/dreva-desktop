@@ -1,6 +1,14 @@
 /**
  * @see https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_flexible_box_layout
+ * @see https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face
  */
+@font-face {
+  font-family: "Commissioner";
+  src: url("./fonts/commissioner.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: oblique 0deg 12deg;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -13,7 +21,9 @@ body {
   background: #fff7ed;
   color: #0a0a0a;
   font:
-    15px/1.5 system-ui,
+    15px/1.5 Commissioner,
+    ui-sans-serif,
+    system-ui,
     sans-serif;
   cursor: default;
   user-select: none;

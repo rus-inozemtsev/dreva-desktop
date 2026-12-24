@@ -18,6 +18,11 @@ interface Messages {
   edit: string;
   editFolder: string;
   empty: string;
+  emptyTitle: string;
+  emptyText: string;
+  nothingOpen: string;
+  removeFolder: string;
+  otherFolder: string;
   exists: string;
   failed: string;
   fileGone: string;
@@ -160,7 +165,13 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     draftPlaceholder: "What is on your mind?",
     edit: "Edit",
     editFolder: "Edit folder",
-    empty: "Create a note or choose one from the list.",
+    emptyTitle: "This folder has no notes yet",
+    emptyText:
+      "Each note is a Markdown file in this folder. Connect notes with [[title]] links.",
+    nothingOpen: "No note is open",
+    removeFolder: "Delete folder",
+    otherFolder: "Open another folder",
+    empty: "Choose a note in the list or start here.",
     exists: "This name is already taken.",
     failed: "Something went wrong. Please try again.",
     fileGone: "The file was moved or deleted. Its text is still here.",
@@ -348,7 +359,13 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     draftPlaceholder: "Пра што думаеце?",
     edit: "Правіць",
     editFolder: "Змяніць папку",
-    empty: "Стварыце нататку або выберыце яе ў спісе.",
+    emptyTitle: "У гэтай папцы пакуль няма нататак",
+    emptyText:
+      "Кожная нататка гэта файл Markdown у гэтай папцы. Звязвайце нататкі спасылкамі [[назва]].",
+    nothingOpen: "Нататка не адкрыта",
+    removeFolder: "Выдаліць папку",
+    otherFolder: "Адкрыць іншую папку",
+    empty: "Выберыце нататку ў спісе або пачніце адсюль.",
     exists: "Такая назва ўжо занятая.",
     failed: "Не атрымалася. Паспрабуйце яшчэ раз.",
     fileGone: "Файл перанеслі або выдалілі. Яго тэкст застаўся тут.",
@@ -538,7 +555,13 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     draftPlaceholder: "О чём думаете?",
     edit: "Править",
     editFolder: "Изменить папку",
-    empty: "Создайте заметку или выберите её в списке.",
+    emptyTitle: "В этой папке пока нет заметок",
+    emptyText:
+      "Каждая заметка это файл Markdown в этой папке. Связывайте заметки ссылками [[название]].",
+    nothingOpen: "Заметка не открыта",
+    removeFolder: "Удалить папку",
+    otherFolder: "Открыть другую папку",
+    empty: "Выберите заметку в списке или начните отсюда.",
     exists: "Такое название уже занято.",
     failed: "Не получилось. Попробуйте ещё раз.",
     fileGone: "Файл переместили или удалили. Его текст остался здесь.",

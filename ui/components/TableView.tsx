@@ -5,7 +5,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { ColumnsDialog } from "@/components/ColumnsDialog";
 import { FilterForm } from "@/components/FilterForm";
+import { Icon } from "@/components/Icon";
 import { TableGrid } from "@/components/TableGrid";
+import { ToolButton } from "@/components/ToolButton";
 import {
   InvalidBaseError,
   parseBase,
@@ -17,8 +19,8 @@ import { UnsupportedError } from "@/lib/expressions";
 import { InvalidPropertiesError, type PropertyValue } from "@/lib/front-matter";
 import { errorText, texts } from "@/lib/messages";
 import { titleOf, withTitle } from "@/lib/paths";
-import { describeShortcut, useShortcuts } from "@/lib/shortcuts";
-import { TEXT_BUTTON } from "@/lib/styles";
+import { useShortcuts } from "@/lib/shortcuts";
+import { TEXT_BUTTON, TOOL_BUTTON } from "@/lib/styles";
 import {
   type KnownProperty,
   loadRows,
@@ -226,7 +228,64 @@ export function TableView({
   }, [base, view, limit, reloads, contents]);
 
   return (
-    <article className="flex min-w-0 flex-col gap-5">
+    <article className="flex min-w-0 flex-col gap-4">
+      <div className="-mx-2 flex items-center gap-1">
+        {base && base.views.length > 1 && (
+          <label className={`min-w-24 shrink! ${TOOL_BUTTON}`}>
+            <Icon name="table" />
+            <select
+              aria-label={texts.tableView}
+              value={position}
+              onChange={(event) => {
+                setViewIndex(Number(event.target.value));
+                setFound(null);
+                setLimit(PAGE_SIZE);
+              }}
+              className="field-sizing-content max-w-40 appearance-none truncate bg-transparent outline-none focus-visible:underline"
+            >
+              {base.views.map(({ name }, index) => (
+                <option key={`${index} ${name}`} value={index}>
+                  {name}
+                </option>
+              ))}
+            </select>
+            <Icon name="chevron" className="size-3 rotate-90" />
+          </label>
+        )}
+        {view && (
+          <>
+            <ToolButton
+              icon="filters"
+              label={`${texts.filters} ${view.conditions.length || ""}`.trim()}
+              shortcut="filters"
+              hasLabel
+              isExpanded={hasFilters}
+              onClick={() => setHasFilters(!hasFilters)}
+            />
+            <ToolButton
+              icon="columns"
+              label={texts.columns}
+              shortcut="columns"
+              hasLabel
+              isCompact
+              onClick={() => setHasColumns(true)}
+            />
+          </>
+        )}
+        <span className="flex-1" />
+        <ToolButton
+          icon="reveal"
+          label={texts.reveal}
+          shortcut="reveal"
+          onClick={reveal}
+        />
+        <ToolButton
+          icon="trash"
+          label={texts.remove}
+          shortcut="remove"
+          onClick={onRemove}
+        />
+      </div>
       <input
         ref={titleRef}
         value={title}
@@ -244,53 +303,6 @@ export function TableView({
         }}
         className="w-full bg-transparent font-heading text-3xl font-semibold tracking-tight outline-none"
       />
-      <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2 text-base">
-        {base && base.views.length > 1 && (
-          <select
-            aria-label={texts.tableView}
-            value={position}
-            onChange={(event) => {
-              setViewIndex(Number(event.target.value));
-              setFound(null);
-              setLimit(PAGE_SIZE);
-            }}
-            className="max-w-48 truncate bg-transparent outline-none hover:underline focus-visible:underline"
-          >
-            {base.views.map(({ name }, index) => (
-              <option key={`${index} ${name}`} value={index}>
-                {name}
-              </option>
-            ))}
-          </select>
-        )}
-        {view && (
-          <>
-            <button
-              type="button"
-              aria-expanded={hasFilters}
-              onClick={() => setHasFilters(!hasFilters)}
-              className={TEXT_BUTTON}
-            >
-              {texts.filters}
-              {view.conditions.length > 0 && ` ${view.conditions.length}`}{" "}
-              {describeShortcut("filters")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setHasColumns(true)}
-              className={TEXT_BUTTON}
-            >
-              {texts.columns} {describeShortcut("columns")}
-            </button>
-          </>
-        )}
-        <button type="button" onClick={reveal} className={TEXT_BUTTON}>
-          {texts.reveal}
-        </button>
-        <button type="button" onClick={onRemove} className={TEXT_BUTTON}>
-          {texts.remove}
-        </button>
-      </div>
 
       {error && (
         <p role="alert" className="text-danger">
@@ -344,7 +356,7 @@ export function TableView({
                 <p className="text-muted">{texts.noRows}</p>
               )}
               {found.total > 0 && (
-                <p className="flex items-baseline gap-5 text-base text-muted">
+                <p className="flex items-baseline gap-5 text-sm text-muted">
                   {texts.shown}: {found.rows.length} / {found.total}
                   {found.rows.length < found.total && (
                     <button

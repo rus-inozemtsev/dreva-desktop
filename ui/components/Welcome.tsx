@@ -15,18 +15,21 @@ export function Welcome({ error, onChoose }: WelcomeProps) {
   return (
     <main
       data-tauri-drag-region
-      className="flex h-screen flex-col items-center justify-center gap-6 p-10 text-center"
+      className="flex h-screen flex-col items-center justify-center gap-4 p-10 text-center"
     >
       <Tree className="size-28" isAnimated={false} />
-      <h1 className="text-3xl">{texts.welcome}</h1>
-      <p className="max-w-md">{texts.welcomeText}</p>
+      <h1 className="mt-2 text-3xl">{texts.welcome}</h1>
+      <p className="max-w-md text-pretty text-muted">{texts.welcomeText}</p>
       <button
         type="button"
         autoFocus
         onClick={onChoose}
-        className={PRIMARY_BUTTON}
+        className={`mt-3 ${PRIMARY_BUTTON}`}
       >
-        {texts.chooseFolder} {describeShortcut("openFolder")}
+        {texts.chooseFolder}
+        <span className="ml-2 font-normal opacity-60">
+          {describeShortcut("openFolder")}
+        </span>
       </button>
       {error && (
         <p role="alert" className="text-danger">
