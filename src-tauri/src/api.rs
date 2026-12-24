@@ -1,30 +1,27 @@
+//! @see https://github.com/rus-inozemtsev/plotno-desktop
 //! @see https://github.com/rus-inozemtsev/dreva#api
 //! @see https://docs.rs/ureq/latest/ureq/struct.Agent.html#method.run
 
+use plotno_desktop::http::CLIENT;
 use serde::{Serialize, de::DeserializeOwned};
 use ureq::{
     Body, SendBody,
     http::{Method, Request, Response, header},
 };
 
-use crate::{
-    account,
-    config::DREVA_URL,
-    error::AppError,
-    http::{CLIENT, convert_error},
-};
+use crate::{account::ACCOUNT, config::DREVA_URL, error::AppError};
 
 /// Largest size of an answer in bytes.
 const MAX_ANSWER: u64 = 256 * 1024 * 1024;
 
-/// Sends one request with the current access token.
+/// Sends one request with an access token.
 fn send(
+    token: &str,
     method: &Method,
     path: &str,
     tag: Option<&str>,
     body: Option<&[u8]>,
 ) -> Result<Response<Body>, AppError> {
-    let token = account::access_token()?;
     let mut request = Request::builder()
         .method(method)
         .uri(format!("{DREVA_URL}/api{path}"))
@@ -39,7 +36,7 @@ fn send(
         SendBody::from_owned_reader(std::io::Cursor::new(bytes.to_vec()))
     });
     let request = request.body(body).map_err(AppError::other)?;
-    CLIENT.run(request).map_err(convert_error)
+    Ok(CLIENT.run(request)?)
 }
 
 /// Sends a request to the service on behalf of the user.
@@ -57,10 +54,17 @@ pub fn call(
         .map(serde_json::to_vec)
         .transpose()
         .map_err(AppError::other)?;
-    let mut answer = send(&method, path, tag, body.as_deref())?;
+    let token = ACCOUNT.access_token()?;
+    let mut answer = send(&token, &method, path, tag, body.as_deref())?;
     if answer.status() == 401 {
-        account::expire_access_token();
-        answer = send(&method, path, tag, body.as_deref())?;
+        ACCOUNT.expire_access_token(&token);
+        answer = send(
+            &ACCOUNT.access_token()?,
+            &method,
+            path,
+            tag,
+            body.as_deref(),
+        )?;
     }
     match answer.status().as_u16() {
         401 => Err(AppError::SignedOut),
@@ -71,12 +75,11 @@ pub fn call(
 
 /// Reads the JSON of an answer.
 pub fn read<T: DeserializeOwned>(answer: &mut Response<Body>) -> Result<T, AppError> {
-    answer
+    Ok(answer
         .body_mut()
         .with_config()
         .limit(MAX_ANSWER)
-        .read_json()
-        .map_err(convert_error)
+        .read_json()?)
 }
 
 /// Converts an unexpected answer to an error.

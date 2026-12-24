@@ -1,8 +1,10 @@
+//! @see https://github.com/rus-inozemtsev/plotno-desktop
 //! @see https://serde.rs/impl-serialize.html
 //! @see https://v2.tauri.app/develop/calling-rust/#error-handling
 
 use std::{fmt, io};
 
+use plotno_desktop::{error::Error, shortcuts};
 use serde::{Serialize, Serializer};
 
 /// Reason why an action failed.
@@ -52,6 +54,33 @@ impl From<io::Error> for AppError {
             io::ErrorKind::AlreadyExists => Self::Exists,
             io::ErrorKind::PermissionDenied => Self::Denied,
             _ => Self::other(error),
+        }
+    }
+}
+
+impl From<Error> for AppError {
+    fn from(error: Error) -> Self {
+        match error {
+            Error::SignedOut => Self::SignedOut,
+            Error::SignInCancelled => Self::SignInCancelled,
+            Error::Offline => Self::Offline,
+            Error::Failed(details) => Self::Failed(details),
+        }
+    }
+}
+
+impl From<ureq::Error> for AppError {
+    fn from(error: ureq::Error) -> Self {
+        Error::from(error).into()
+    }
+}
+
+impl From<shortcuts::Error> for AppError {
+    fn from(error: shortcuts::Error) -> Self {
+        match error {
+            shortcuts::Error::NotAllowed => Self::InvalidShortcut,
+            shortcuts::Error::Taken | shortcuts::Error::UsedByAction => Self::BusyShortcut,
+            shortcuts::Error::Failed(details) => Self::Failed(details),
         }
     }
 }

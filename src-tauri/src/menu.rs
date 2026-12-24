@@ -1,7 +1,9 @@
+//! @see https://github.com/rus-inozemtsev/plotno-desktop
 //! @see https://v2.tauri.app/learn/window-menu/
 //! @see https://v2.tauri.app/learn/system-tray/
 //! @see https://docs.rs/tauri/latest/tauri/menu/struct.SubmenuBuilder.html
 
+use plotno_desktop::shortcuts;
 use tauri::{
     AppHandle, Emitter, Manager, Wry, include_image,
     menu::{HELP_SUBMENU_ID, Menu, MenuBuilder, MenuItem, MenuItemBuilder, SubmenuBuilder},
@@ -132,7 +134,7 @@ pub fn create_tray(app: &AppHandle) -> tauri::Result<()> {
 /// Shows the global shortcut in the menu bar.
 pub fn show_shortcut(app: &AppHandle) {
     let QuickNoteItem(item) = &*app.state::<QuickNoteItem>();
-    if let Err(error) = item.set_accelerator(Some(shortcut::current(app).to_string())) {
+    if let Err(error) = item.set_accelerator(shortcuts::accelerator(app, shortcut::ID)) {
         eprintln!("Failed to show the shortcut in the menu: {error}");
     }
 }
