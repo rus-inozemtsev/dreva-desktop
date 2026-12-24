@@ -1,6 +1,6 @@
 import { Dialog } from "@/components/Dialog";
 import { texts } from "@/lib/messages";
-import { PRIMARY_BUTTON, TEXT_BUTTON } from "@/lib/styles";
+import { ACTION_BUTTON, DANGER_BUTTON, TOOL_BUTTON } from "@/lib/styles";
 
 /** Question to the user. */
 export interface Question {
@@ -8,6 +8,8 @@ export interface Question {
   text?: string;
   /** Name of the main answer. */
   confirm: string;
+  /** True if the main answer deletes something. */
+  isDangerous?: boolean;
   /** Name of the other answer. Without it, the user can only confirm or cancel. */
   decline?: string;
 }
@@ -21,16 +23,16 @@ interface ChoiceDialogProps {
 
 /** Dialog that asks the user to choose an answer. */
 export function ChoiceDialog({ question, onAnswer }: ChoiceDialogProps) {
-  const { title, text, confirm, decline } = question;
+  const { title, text, confirm, decline, isDangerous } = question;
   return (
     <Dialog title={title} onClose={() => onAnswer(null)}>
       {text && <p className="mt-3">{text}</p>}
-      <div className="mt-5 flex flex-wrap items-center gap-5">
+      <div className="mt-5 flex flex-wrap items-center gap-2">
         <button
           type="button"
           autoFocus
           onClick={() => onAnswer(true)}
-          className={PRIMARY_BUTTON}
+          className={isDangerous ? DANGER_BUTTON : ACTION_BUTTON}
         >
           {confirm}
         </button>
@@ -38,7 +40,7 @@ export function ChoiceDialog({ question, onAnswer }: ChoiceDialogProps) {
           <button
             type="button"
             onClick={() => onAnswer(false)}
-            className={TEXT_BUTTON}
+            className={TOOL_BUTTON}
           >
             {decline}
           </button>
@@ -46,7 +48,7 @@ export function ChoiceDialog({ question, onAnswer }: ChoiceDialogProps) {
         <button
           type="button"
           onClick={() => onAnswer(null)}
-          className={TEXT_BUTTON}
+          className={TOOL_BUTTON}
         >
           {texts.cancel}
         </button>

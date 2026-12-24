@@ -30,6 +30,10 @@ pub enum AppError {
     NotText,
     /// The system does not allow the access.
     Denied,
+    /// The global shortcut has too few modifier keys or an unsuitable key.
+    InvalidShortcut,
+    /// Another app uses the global shortcut.
+    BusyShortcut,
     /// Any other failure, with its description.
     Failed(String),
 }
@@ -67,6 +71,8 @@ impl Serialize for AppError {
             Self::Changed => "changed",
             Self::NotText => "notText",
             Self::Denied => "denied",
+            Self::InvalidShortcut => "invalidShortcut",
+            Self::BusyShortcut => "busyShortcut",
             Self::Failed(_) => "failed",
         })
     }

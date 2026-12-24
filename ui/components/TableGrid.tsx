@@ -47,7 +47,7 @@ const STEPS: Record<string, [row: number, column: number]> = {
 
 /** Styles of a cell with the focus. */
 const FOCUS =
-  "outline-none focus:bg-hover focus:ring-2 focus:ring-inset focus:ring-foreground/40";
+  "outline-none focus:bg-hover focus:ring-3 focus:ring-inset focus:ring-foreground/30";
 
 /** Table of notes whose cells can be changed. */
 export function TableGrid({
@@ -259,7 +259,7 @@ export function TableGrid({
                           onEdit(path, name, fromFieldText(next, value, kind));
                         }
                       }}
-                      className="-mx-1 w-full min-w-24 rounded border border-foreground/40 bg-white px-1 outline-none"
+                      className="-mx-1 w-full min-w-24 rounded border border-field bg-surface px-1 outline-none"
                     />
                   ) : isTitle(column) ? (
                     <button

@@ -1,44 +1,52 @@
 import { Dialog } from "@/components/Dialog";
 import { texts } from "@/lib/messages";
-import {
-  describeShortcut,
-  SHORTCUTS,
-  type ShortcutName,
-} from "@/lib/shortcuts";
-import { PRIMARY_BUTTON } from "@/lib/styles";
+import { listKeys, SHORTCUTS, type ShortcutName } from "@/lib/shortcuts";
+import { ACTION_BUTTON, KEY } from "@/lib/styles";
+
+/** Properties of the list of key combinations. */
+interface ShortcutsDialogProps {
+  /** Global key combination of the quick note. */
+  keys: string;
+  onClose: () => void;
+}
 
 /** Dialog with the key combinations of the app. */
-export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
+export function ShortcutsDialog({ keys, onClose }: ShortcutsDialogProps) {
   const rows = [
-    { keys: "⌃⌥⌘N", text: texts.shortcuts.capture },
+    { keys: [keys], text: texts.shortcuts.capture },
     ...(Object.keys(SHORTCUTS) as ShortcutName[]).map((name) => ({
-      keys: describeShortcut(name),
+      keys: listKeys(name),
       text: texts.shortcuts[name],
     })),
-    { keys: "↑ ↓ ← →", text: texts.shortcuts.arrows },
-    { keys: "↑ ↓ ← → ↩", text: texts.shortcuts.cells },
-    { keys: "⌥← ⌥→", text: texts.shortcuts.moveColumn },
-    { keys: "[[", text: texts.shortcuts.link },
-    { keys: "⌥Tab", text: texts.shortcuts.buttons },
+    { keys: ["↑", "↓", "←", "→"], text: texts.shortcuts.arrows },
+    { keys: ["↩"], text: texts.shortcuts.cells },
+    { keys: ["⌥←", "⌥→"], text: texts.shortcuts.moveColumn },
+    { keys: ["[["], text: texts.shortcuts.link },
+    { keys: ["⌘↩"], text: texts.shortcuts.submit },
+    { keys: ["Esc"], text: texts.shortcuts.close },
+    { keys: ["⌥Tab"], text: texts.shortcuts.buttons },
   ];
   return (
     <Dialog title={texts.keyboard} isWide onClose={onClose}>
-      <dl className="mt-4 columns-2 gap-x-8 text-sm">
-        {rows.map(({ keys, text }) => (
-          <div key={keys} className="flex break-inside-avoid gap-3 py-1">
-            <dt className="w-20 shrink-0 font-semibold whitespace-nowrap">
-              {keys}
+      <dl
+        tabIndex={0}
+        autoFocus
+        className="-mx-2 my-4 grid max-h-[calc(100vh-13rem)] grid-cols-[auto_1fr] items-baseline gap-x-5 gap-y-2 overflow-y-auto rounded-control px-2 py-1 outline-none focus-visible:ring-3 focus-visible:ring-foreground/30"
+      >
+        {rows.map((row) => (
+          <div key={row.text} className="contents">
+            <dt className="flex gap-1">
+              {row.keys.filter(Boolean).map((key) => (
+                <kbd key={key} className={KEY}>
+                  {key}
+                </kbd>
+              ))}
             </dt>
-            <dd>{text}</dd>
+            <dd>{row.text}</dd>
           </div>
         ))}
       </dl>
-      <button
-        type="button"
-        autoFocus
-        onClick={onClose}
-        className={`mt-6 ${PRIMARY_BUTTON}`}
-      >
+      <button type="button" onClick={onClose} className={ACTION_BUTTON}>
         {texts.close}
       </button>
     </Dialog>

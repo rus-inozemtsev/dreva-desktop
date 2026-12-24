@@ -3,6 +3,7 @@
  */
 import { type ReactNode, useState } from "react";
 import { allowDrop, type DroppedItem, readDrop, startDrag } from "@/lib/drag";
+import { treeItem } from "@/lib/list-keys";
 
 /** Properties of a button of the tree. */
 interface TreeButtonProps {
@@ -35,6 +36,7 @@ export function TreeButton({
       aria-current={isCurrent ? "page" : undefined}
       aria-expanded={isExpanded}
       data-list-item
+      {...treeItem(item)}
       onClick={onSelect}
       onKeyDown={(event) => {
         if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
@@ -60,7 +62,7 @@ export function TreeButton({
           }
         }
       }}
-      className={`flex w-full min-w-0 items-center gap-1.5 rounded-md px-2 py-1 text-left text-sm outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-foreground/30 aria-[current=page]:bg-line/60 ${isTarget ? "ring-2 ring-danger" : ""}`}
+      className={`flex w-full min-w-0 items-center gap-1.5 rounded-control px-2 py-1 text-left text-sm outline-none hover:bg-hover focus-visible:ring-3 focus-visible:ring-foreground/30 focus-visible:ring-inset aria-[current=page]:bg-line/60 ${isTarget ? "ring-2 ring-danger" : ""}`}
     >
       {children}
     </button>

@@ -7,38 +7,44 @@ A notes app that works with a folder of Markdown files. Open any folder, for exa
 - The files in the folder are the only source of the notes. The app keeps no copy of them.
 - The app shows the changes that other programs make. If a file and the text in the editor have both changed, the app asks which one to keep, or keeps both.
 - A save changes only the text of the note. Line breaks, dates of creation, tags of Finder and other attributes stay.
-- Deleted notes and folders go to the Trash. A folder goes there with all files inside it.
+- Deleted notes and folders go to the Trash 10 seconds after the deletion or when the app quits. Until then they can be brought back. A folder goes there with all files inside it.
 - Files and folders whose names start with a dot are hidden. The app does not touch them.
 - When a note is renamed or moved, the app offers to update the `[[links]]` to it. Links of the form `[text](file.md)` stay as they are.
 
 ## Keyboard
 
-| Keys            | Action                                        |
-| --------------- | --------------------------------------------- |
-| `⌃⌥⌘N`          | Shows or hides the quick note in any app      |
-| `⌘O`            | Opens a folder                                |
-| `⌘K`            | Searches the notes                            |
-| `⌘N`            | Creates a note                                |
-| `⌘E`            | Switches between editing and reading          |
-| `⌃⌥R`           | Renames the note                              |
-| `⌃⌥M`           | Moves the note to a folder                    |
-| `⌃⌥⌫`           | Moves the note to the Trash                   |
-| `⌃⌥O`           | Shows the note in Finder                      |
-| `⌃⌥F`           | Creates a folder                              |
-| `⌃⌥G`           | Edits the selected folder                     |
-| `⌃⌥D`           | Moves the selected folder to the Trash        |
-| `⌃⌥U`           | Copies the note to the account                |
-| `⌃⌥T`           | Creates a table                               |
-| `⌃⌥I`           | Shows the conditions of the table             |
-| `⌃⌥C`           | Chooses the columns of the table              |
-| `⌃⌥S`           | Opens the state of the sync                   |
-| `⌃⌥V`           | Checks for updates and installs them          |
-| `⇧⌘L`           | Signs in or out                               |
-| `⌘/`            | Shows the key combinations                    |
-| `↑` `↓` `←` `→` | Move through the list, open and close folders |
-| `↩` in a cell   | Changes the cell or opens the note            |
-| `⌥←` `⌥→`       | Move a column from its header                 |
-| `[[`            | Suggests notes for a link                     |
+| Keys            | Action                                                          |
+| --------------- | --------------------------------------------------------------- |
+| `⌃⌥⌘N`          | Shows or hides the quick note in any app                        |
+| `⌘K` `/`        | Searches the notes                                              |
+| `⌘N` `N`        | Creates a note                                                  |
+| `⌘E` `E`        | Switches between editing and reading, edits the selected folder |
+| `⌘⌫` `⌫`        | Deletes the selected note or folder                             |
+| `⌘Z`            | Brings the deleted item back within 10 seconds                  |
+| `⌘O`            | Opens a folder                                                  |
+| `⌃⌥R`           | Renames the note                                                |
+| `⌃⌥M`           | Moves the note to a folder                                      |
+| `⌃⌥⌫`           | Deletes the open note                                           |
+| `⌃⌥O`           | Shows the note in Finder                                        |
+| `F` `⌃⌥F`       | Creates a folder                                                |
+| `⌃⌥G`           | Edits the selected folder                                       |
+| `⌃⌥D`           | Deletes the selected folder                                     |
+| `⌃⌥U`           | Copies the note to the account                                  |
+| `⌃⌥T`           | Creates a table                                                 |
+| `⌃⌥I`           | Shows the conditions of the table                               |
+| `⌃⌥C`           | Chooses the columns of the table                                |
+| `⌃⌥S`           | Opens the state of the sync                                     |
+| `⌘,`            | Opens the settings                                              |
+| `⌘U`            | Checks for updates and installs them                            |
+| `⇧⌘L`           | Signs in or out                                                 |
+| `⇧⌘O`           | Opens the website                                               |
+| `?` `⌘/`        | Shows the key combinations                                      |
+| `↑` `↓` `←` `→` | Move through the list, open and close folders                   |
+| `↩` in a cell   | Changes the cell or opens the note                              |
+| `⌥←` `⌥→`       | Move a column from its header                                   |
+| `[[`            | Suggests notes for a link                                       |
+
+Keys without modifiers, `⌘⌫` and `⌘Z` belong to the text while the cursor is in a field. The combination of the quick note can be changed in the settings.
 
 ## Tables
 
@@ -53,7 +59,7 @@ The properties are in an SQLite index in `~/Library/Caches/by.plotno.dreva/index
 
 ## Quick note
 
-1. Press `⌃⌥⌘N` in any app.
+1. Press `⌃⌥⌘N` in any app or choose `Quick Note` in the menu bar.
 2. Write the note and press `⌘↩`. The window hides and you return to the previous app.
 
 The note becomes a file in the opened folder. The first line becomes its name. `Esc` hides the window and keeps the text.
@@ -75,9 +81,19 @@ The sync is off until you turn it on for the opened folder with `⌃⌥S`. It ke
 
 The state of the sync is an SQLite database in `~/Library/Application Support/by.plotno.dreva/sync`. It holds paths, versions and hashes, not the texts. The app synchronizes after changes and every 30 seconds.
 
+## Settings
+
+The settings (`⌘,`) hold the combination of the quick note, the launch at login, the account, the sync, the version and the deletion of the data. At the launch at login the window stays hidden, and the app is in the menu bar.
+
+The deletion of the data signs you out and removes the settings, the index and the state of the sync from the Mac. The notes stay in their folder.
+
+## Installation
+
+If the app runs from its disk image, it offers to move itself to `Applications`. From there it offers to move the disk image to the Trash.
+
 ## Updates
 
-The app checks for a new version at launch and every 6 hours, shows a button in the header and installs the version when you agree. `Check for Updates…` in the menu does it at once. The app accepts only archives that are signed with the update key.
+The app checks for a new version at launch and every 6 hours, shows a line under the header and installs the version when you agree. `Check for Updates` in the menu does it at once. The app accepts only archives that are signed with the update key.
 
 ## Development
 

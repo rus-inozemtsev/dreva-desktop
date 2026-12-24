@@ -23,7 +23,7 @@ import type { Folder } from "@/lib/types";
 
 /** Styles of a field of a condition. */
 const FIELD =
-  "h-8 min-w-0 max-w-56 rounded-md border border-line bg-white px-2 py-1 outline-none focus-visible:border-foreground";
+  "h-8 min-w-0 max-w-56 rounded-control border border-field bg-surface px-2 outline-none focus-visible:border-foreground";
 
 /** Condition of a new row. */
 const NEW_CONDITION: Condition = {
@@ -239,7 +239,7 @@ export function FilterForm({
   return (
     <section
       aria-label={texts.filters}
-      className="space-y-2 rounded-xl border border-line bg-hover/40 p-3 text-sm"
+      className="space-y-2 rounded-panel border border-line bg-hover/40 p-3 text-sm"
     >
       {common && (
         <p className="text-muted">

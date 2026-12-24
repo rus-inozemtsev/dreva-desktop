@@ -28,7 +28,7 @@ const HIGHLIGHT = HighlightStyle.define([
   {
     tag: tags.heading,
     fontWeight: "600",
-    fontFamily: "var(--font-heading)",
+    fontFamily: "inherit",
   },
   { tag: tags.strong, fontWeight: "700" },
   { tag: tags.emphasis, fontStyle: "italic" },
@@ -38,10 +38,10 @@ const HIGHLIGHT = HighlightStyle.define([
     fontFamily: "ui-monospace, monospace",
     fontSize: "0.9em",
   },
-  { tag: [tags.link, tags.url], color: "var(--color-red-700)" },
+  { tag: [tags.link, tags.url], color: "var(--danger)" },
   {
     tag: [tags.processingInstruction, tags.meta],
-    color: "var(--color-neutral-500)",
+    color: "var(--muted)",
   },
 ]);
 
@@ -52,9 +52,9 @@ const THEME = EditorView.theme({
   ".cm-scroller": { fontFamily: "inherit", lineHeight: "1.65" },
   ".cm-content": { padding: "0", minHeight: "50vh" },
   ".cm-line": { padding: "0" },
-  ".cm-placeholder": { color: "var(--color-neutral-500)" },
+  ".cm-placeholder": { color: "var(--muted)" },
   ".cm-tooltip.cm-tooltip-autocomplete": {
-    border: "1px solid var(--color-orange-200)",
+    border: "1px solid var(--line)",
     borderRadius: "0.5rem",
     backgroundColor: "white",
     overflow: "hidden",
@@ -64,7 +64,7 @@ const THEME = EditorView.theme({
     padding: "0.25rem 0.75rem",
   },
   ".cm-tooltip-autocomplete ul li[aria-selected]": {
-    backgroundColor: "var(--color-orange-100)",
+    backgroundColor: "var(--hover)",
     color: "inherit",
   },
 });

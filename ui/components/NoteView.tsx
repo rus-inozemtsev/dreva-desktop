@@ -26,7 +26,7 @@ import {
   withTitle,
 } from "@/lib/paths";
 import { useShortcuts } from "@/lib/shortcuts";
-import { TEXT_BUTTON, TOOL_BUTTON } from "@/lib/styles";
+import { LINK_BUTTON, TOOL_BUTTON } from "@/lib/styles";
 import type { Contents } from "@/lib/types";
 
 /** Indentation of one level of the folder list. */
@@ -59,7 +59,7 @@ function Choice({ text, children }: ChoiceProps) {
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-baseline gap-x-5 gap-y-2 rounded-xl border border-danger/40 p-4"
+      className="flex flex-wrap items-baseline gap-x-5 gap-y-2 rounded-panel border border-danger/40 p-4"
     >
       <p className="w-full">{text}</p>
       {children}
@@ -164,6 +164,8 @@ export function NoteView({
         : item.replace(/\.md$/i, ""),
     );
 
+  const visibleBacklinks = backlinks.filter((item) => paths.includes(item));
+
   const status = {
     saved: texts.saved,
     saving: texts.saving,
@@ -246,7 +248,7 @@ export function NoteView({
             setTitle(titleOf(path));
           }
         }}
-        className="w-full bg-transparent font-heading text-3xl font-semibold tracking-tight outline-none"
+        className="w-full bg-transparent text-2xl font-semibold tracking-tight outline-none"
       />
 
       {error && (
@@ -259,21 +261,21 @@ export function NoteView({
           <button
             type="button"
             onClick={() => resolve("both")}
-            className={TEXT_BUTTON}
+            className={LINK_BUTTON}
           >
             {texts.keepBoth}
           </button>
           <button
             type="button"
             onClick={() => resolve("mine")}
-            className={TEXT_BUTTON}
+            className={LINK_BUTTON}
           >
             {texts.keepMine}
           </button>
           <button
             type="button"
             onClick={() => resolve("other")}
-            className={TEXT_BUTTON}
+            className={LINK_BUTTON}
           >
             {texts.takeOther}
           </button>
@@ -284,14 +286,14 @@ export function NoteView({
           <button
             type="button"
             onClick={() => resolve("mine")}
-            className={TEXT_BUTTON}
+            className={LINK_BUTTON}
           >
             {texts.restoreFile}
           </button>
         </Choice>
       )}
 
-      <div ref={contentRef} tabIndex={-1} className="outline-none">
+      <div ref={contentRef} tabIndex={-1} className="text-base outline-none">
         {isEditing ? (
           <Editor
             key={revision}
@@ -314,11 +316,11 @@ export function NoteView({
         )}
       </div>
 
-      {backlinks.length > 0 && (
+      {visibleBacklinks.length > 0 && (
         <section className="mt-6 border-t border-line pt-4 text-sm">
           <h2 className="text-sm text-muted">{texts.backlinks}</h2>
           <ul className="mt-2 space-y-1">
-            {backlinks.map((source) => (
+            {visibleBacklinks.map((source) => (
               <li key={source}>
                 <button
                   type="button"

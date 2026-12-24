@@ -22,13 +22,15 @@ pub struct Settings {
     pub folder: Option<PathBuf>,
     /// Folder that is synchronized with the account.
     pub synced_folder: Option<PathBuf>,
+    /// Global shortcut that the user has chosen.
+    pub shortcut: Option<String>,
 }
 
 /// Prevents parallel changes of the settings.
 static CHANGE: Mutex<()> = Mutex::new(());
 
 /// Returns the path of the file with the settings.
-fn file_path(app: &AppHandle) -> Result<PathBuf, AppError> {
+pub fn file_path(app: &AppHandle) -> Result<PathBuf, AppError> {
     let folder = app.path().app_config_dir().map_err(AppError::other)?;
     Ok(folder.join(FILE_NAME))
 }

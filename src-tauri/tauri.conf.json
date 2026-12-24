@@ -12,7 +12,8 @@
     "windows": [
       {
         "label": "main",
-        "trafficLightPosition": { "x": 16, "y": 30 },
+        "trafficLightPosition": { "x": 16, "y": 24 },
+        "visible": false,
         "title": "Dreva",
         "width": 1080,
         "height": 720,
@@ -34,6 +35,7 @@
         "minHeight": 260,
         "center": true,
         "fullscreen": false,
+        "trafficLightPosition": { "x": 16, "y": 24 },
         "titleBarStyle": "Overlay",
         "hiddenTitle": true,
         "visibleOnAllWorkspaces": true,

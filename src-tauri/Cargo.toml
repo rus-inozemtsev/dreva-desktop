@@ -1,6 +1,6 @@
 [package]
 name = "dreva"
-version = "0.4.1"
+version = "0.5.0"
 description = "Markdown notes in a folder on the Mac"
 edition = "2024"
 license = "Apache-2.0"
@@ -16,22 +16,43 @@ tauri-build = { version = "2", features = [] }
 base64 = "0.23"
 getrandom = "0.4"
 notify = "8"
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = [
+  "libc",
+  "std",
+  "NSAlert",
+  "NSApplication",
+  "NSButton",
+  "NSControl",
+  "NSResponder",
+  "NSRunningApplication",
+  "NSView",
+] }
 objc2-foundation = { version = "0.3", default-features = false, features = [
   "std",
+  "NSArray",
   "NSError",
   "NSFileManager",
+  "NSLocale",
   "NSString",
   "NSURL",
 ] }
+plist = "1"
 rusqlite = { version = "0.44", features = ["bundled"] }
 security-framework = "3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.11"
-tauri = { version = "2", features = ["protocol-asset"] }
+tauri = { version = "2", features = [
+  "image-png",
+  "protocol-asset",
+  "tray-icon",
+] }
+tauri-plugin-autostart = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-updater = "2"
+tauri-plugin-window-state = "2"
 ureq = { version = "3", features = ["gzip", "json"] }
 unicode-normalization = "0.1"
 url = "2"

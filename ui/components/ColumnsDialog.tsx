@@ -1,7 +1,7 @@
 import { Dialog } from "@/components/Dialog";
 import { formatColumn, type Property } from "@/lib/expressions";
 import { texts } from "@/lib/messages";
-import { PRIMARY_BUTTON } from "@/lib/styles";
+import { ACTION_BUTTON } from "@/lib/styles";
 import {
   isTitle,
   type KnownProperty,
@@ -40,7 +40,7 @@ export function ColumnsDialog({
           const isShown = columns.some((column) => isEqual(column, option));
           return (
             <li key={formatColumn(option)}>
-              <label className="flex items-center gap-3 rounded-md px-2 py-1 hover:bg-hover">
+              <label className="flex items-center gap-3 rounded-control px-2 py-1 hover:bg-hover">
                 <input
                   type="checkbox"
                   autoFocus={index === 0}
@@ -63,7 +63,7 @@ export function ColumnsDialog({
       <button
         type="button"
         onClick={onClose}
-        className={`mt-5 ${PRIMARY_BUTTON}`}
+        className={`mt-5 ${ACTION_BUTTON}`}
       >
         {texts.close}
       </button>

@@ -1,41 +1,55 @@
+import type { ReactNode } from "react";
 import { Tree } from "@/components/Tree";
-import { texts } from "@/lib/messages";
+import { WindowHeader } from "@/components/WindowHeader";
+import { texts, withKeys } from "@/lib/messages";
 import { describeShortcut, useShortcuts } from "@/lib/shortcuts";
-import { PRIMARY_BUTTON } from "@/lib/styles";
+import { ACTION_BUTTON } from "@/lib/styles";
 
 /** Properties of the first page. */
 interface WelcomeProps {
-  error: string;
+  /** Global key combination of the quick note. */
+  keys: string;
+  /** Messages under the header. */
+  notices: ReactNode;
   onChoose: () => void;
 }
 
 /** Page that asks the user to choose a folder with notes. */
-export function Welcome({ error, onChoose }: WelcomeProps) {
+export function Welcome({ keys, notices, onChoose }: WelcomeProps) {
   useShortcuts({ openFolder: onChoose });
   return (
-    <main
-      data-tauri-drag-region
-      className="flex h-screen flex-col items-center justify-center gap-4 p-10 text-center"
-    >
-      <Tree className="size-28" isAnimated={false} />
-      <h1 className="mt-2 text-3xl">{texts.welcome}</h1>
-      <p className="max-w-md text-pretty text-muted">{texts.welcomeText}</p>
-      <button
-        type="button"
-        autoFocus
-        onClick={onChoose}
-        className={`mt-3 ${PRIMARY_BUTTON}`}
+    <div className="flex h-screen flex-col">
+      <WindowHeader />
+      {notices}
+      <main
+        data-tauri-drag-region
+        className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 p-6 pb-16 text-center"
       >
-        {texts.chooseFolder}
-        <span className="ml-2 font-normal opacity-60">
-          {describeShortcut("openFolder")}
-        </span>
-      </button>
-      {error && (
-        <p role="alert" className="text-danger">
-          {error}
+        <Tree className="size-24" isAnimated={false} />
+        <h1 className="mt-2 text-2xl">{texts.welcome}</h1>
+        <p className="max-w-sm text-base text-pretty text-muted">
+          {texts.welcomeText}
         </p>
-      )}
-    </main>
+        <button
+          type="button"
+          autoFocus
+          onClick={onChoose}
+          className={`mt-2 ${ACTION_BUTTON}`}
+        >
+          {texts.chooseFolder}
+          <kbd
+            aria-hidden="true"
+            className="font-sans text-xs font-normal opacity-70"
+          >
+            {describeShortcut("openFolder")}
+          </kbd>
+        </button>
+        {keys && (
+          <p className="text-xs text-muted">
+            {withKeys(texts.quickNoteHint, keys)}
+          </p>
+        )}
+      </main>
+    </div>
   );
 }

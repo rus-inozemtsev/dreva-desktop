@@ -41,9 +41,9 @@ export function Dialog({ title, isWide, onClose, children }: DialogProps) {
         onClose();
       }}
       onKeyDown={moveBetweenButtons}
-      className={`m-auto w-[calc(100%-2rem)] rounded-2xl bg-background p-6 text-foreground backdrop:bg-foreground/30 ${isWide ? "max-w-3xl" : "max-w-md"}`}
+      className={`m-auto w-[calc(100%-2rem)] max-h-[calc(100vh-2rem)] rounded-panel bg-background p-6 text-sm text-foreground shadow-xl backdrop:bg-foreground/30 ${isWide ? "max-w-dialog-wide" : "max-w-dialog"}`}
     >
-      <h2 className="text-xl">{title}</h2>
+      <h2 className="text-lg">{title}</h2>
       {children}
     </dialog>
   );

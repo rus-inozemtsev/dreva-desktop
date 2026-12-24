@@ -1,0 +1,20 @@
+/**
+ * @see https://v2.tauri.app/develop/calling-rust/
+ */
+import { invoke } from "@tauri-apps/api/core";
+
+/** State of the app for the settings. */
+export interface Status {
+  isSignedIn: boolean;
+  /** Global key combination of the quick note. */
+  shortcut: string;
+  /** False if another app uses the global key combination. */
+  hasShortcut: boolean;
+  isLaunchedAtLogin: boolean;
+  version: string;
+}
+
+/** Loads the state of the app. */
+export function loadStatus(): Promise<Status> {
+  return invoke<Status>("get_status");
+}

@@ -20,7 +20,7 @@ import { InvalidPropertiesError, type PropertyValue } from "@/lib/front-matter";
 import { errorText, texts } from "@/lib/messages";
 import { titleOf, withTitle } from "@/lib/paths";
 import { useShortcuts } from "@/lib/shortcuts";
-import { TEXT_BUTTON, TOOL_BUTTON } from "@/lib/styles";
+import { LINK_BUTTON, TOOL_BUTTON } from "@/lib/styles";
 import {
   type KnownProperty,
   loadRows,
@@ -204,9 +204,13 @@ export function TableView({
         if (isCurrent) {
           setUnsupported("");
           setKnown(properties);
+          const visible = rows.rows.filter((row) =>
+            contents.notes.some(({ id }) => id === row.path),
+          );
+          const hiddenCount = rows.rows.length - visible.length;
           setFound({
-            ...rows,
-            total: Math.min(rows.total, view.limit ?? rows.total),
+            rows: visible,
+            total: Math.min(rows.total, view.limit ?? rows.total) - hiddenCount,
           });
         }
       },
@@ -267,7 +271,6 @@ export function TableView({
               label={texts.columns}
               shortcut="columns"
               hasLabel
-              isCompact
               onClick={() => setHasColumns(true)}
             />
           </>
@@ -301,7 +304,7 @@ export function TableView({
             setTitle(titleOf(path));
           }
         }}
-        className="w-full bg-transparent font-heading text-3xl font-semibold tracking-tight outline-none"
+        className="w-full bg-transparent text-2xl font-semibold tracking-tight outline-none"
       />
 
       {error && (
@@ -362,7 +365,7 @@ export function TableView({
                     <button
                       type="button"
                       onClick={() => setLimit(limit + PAGE_SIZE)}
-                      className={TEXT_BUTTON}
+                      className={LINK_BUTTON}
                     >
                       {texts.moreRows}
                     </button>

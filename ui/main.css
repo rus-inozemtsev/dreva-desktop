@@ -3,10 +3,7 @@
  * @see https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face
  */
 @import "tailwindcss";
-
-:root {
-  --font-main: "Commissioner", ui-sans-serif, system-ui, sans-serif;
-}
+@import "./plotno.css";
 
 @font-face {
   font-family: "Commissioner";
@@ -15,33 +12,22 @@
   font-style: oblique 0deg 12deg;
 }
 
-@theme inline {
-  --color-background: var(--color-orange-50);
-  --color-foreground: var(--color-neutral-950);
-  --color-muted: var(--color-neutral-600);
-  --color-line: var(--color-orange-200);
-  --color-hover: var(--color-orange-100);
-  --color-danger: var(--color-red-700);
-  --font-sans: var(--font-main);
-  --font-heading: var(--font-main);
-}
-
 @layer base {
   input[type="checkbox"] {
-    @apply size-4 shrink-0 appearance-none rounded border border-foreground/40 bg-white bg-center bg-no-repeat outline-none checked:border-foreground checked:bg-foreground focus-visible:ring-2 focus-visible:ring-foreground/30;
+    @apply size-4 shrink-0 appearance-none rounded border border-field bg-surface bg-center bg-no-repeat outline-none checked:border-foreground checked:bg-foreground focus-visible:ring-3 focus-visible:ring-foreground/30;
 
     &:checked {
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%23fff7ed' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 7.3l2.4 2.4 4.6-5'/%3E%3C/svg%3E");
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='oklch(98%25 0.016 73.684)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 7.3l2.4 2.4 4.6-5'/%3E%3C/svg%3E");
     }
   }
 
   body {
-    @apply cursor-default bg-background text-base text-foreground antialiased select-none;
+    @apply cursor-default bg-background text-sm text-foreground antialiased select-none;
   }
 
   h1,
   h2 {
-    @apply font-heading font-semibold tracking-tight;
+    @apply font-semibold tracking-tight;
   }
 }
 
@@ -63,7 +49,7 @@
     h4,
     h5,
     h6 {
-      @apply mt-8 font-heading font-semibold tracking-tight first:mt-0;
+      @apply mt-8 font-semibold tracking-tight first:mt-0;
     }
 
     h1 {
@@ -99,7 +85,7 @@
     }
 
     pre {
-      @apply overflow-x-auto rounded-xl bg-hover p-4;
+      @apply overflow-x-auto rounded-panel bg-hover p-4;
 
       code {
         @apply p-0;
@@ -120,7 +106,7 @@
     }
 
     img {
-      @apply max-w-full rounded-lg;
+      @apply max-w-full rounded-control;
     }
   }
 }

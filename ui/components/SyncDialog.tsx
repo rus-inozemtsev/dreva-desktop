@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Dialog } from "@/components/Dialog";
 import { errorText, texts } from "@/lib/messages";
-import { PRIMARY_BUTTON, TEXT_BUTTON } from "@/lib/styles";
+import { ACTION_BUTTON, TOOL_BUTTON } from "@/lib/styles";
 import { describeSync, type SyncStatus } from "@/lib/sync";
 import type { NoteSummary } from "@/lib/types";
 
@@ -115,13 +115,13 @@ export function SyncDialog({
           {error}
         </p>
       )}
-      <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+      <div className="mt-5 flex flex-wrap items-center gap-2">
         <button
           type="button"
           autoFocus
           disabled={isBusy}
           onClick={() => void run(action)}
-          className={PRIMARY_BUTTON}
+          className={ACTION_BUTTON}
         >
           {label}
         </button>
@@ -129,7 +129,7 @@ export function SyncDialog({
           <button
             type="button"
             onClick={() => void run(() => onRun(true))}
-            className={TEXT_BUTTON}
+            className={TOOL_BUTTON}
           >
             {texts.syncDelete}
           </button>
@@ -138,12 +138,12 @@ export function SyncDialog({
           <button
             type="button"
             onClick={() => void run(onDisable)}
-            className={TEXT_BUTTON}
+            className={TOOL_BUTTON}
           >
             {texts.stopSync}
           </button>
         )}
-        <button type="button" onClick={onClose} className={TEXT_BUTTON}>
+        <button type="button" onClick={onClose} className={TOOL_BUTTON}>
           {texts.close}
         </button>
       </div>

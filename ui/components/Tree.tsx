@@ -19,7 +19,7 @@ export function Tree({ className, label, isAnimated }: TreeProps) {
   return (
     <svg
       viewBox={`-0.7 -0.7 ${ORNAMENT_WIDTH + 0.4} ${ORNAMENT_HEIGHT + 0.4}`}
-      className={`fill-none stroke-red-700 ${className}`}
+      className={`fill-none stroke-mark ${className}`}
       strokeWidth={0.29}
       strokeLinecap="round"
       role={label ? "img" : undefined}

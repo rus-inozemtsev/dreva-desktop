@@ -1,7 +1,7 @@
-//! @see https://v2.tauri.app/plugin/global-shortcut/
 //! @see https://v2.tauri.app/develop/calling-rust/
-//! @see https://v2.tauri.app/learn/window-menu/
 //! @see https://v2.tauri.app/plugin/dialog/
+//! @see https://v2.tauri.app/plugin/autostart/
+//! @see https://v2.tauri.app/plugin/window-state/
 //! @see https://docs.rs/tauri/latest/tauri/enum.RunEvent.html
 //! @see https://docs.rs/tauri/latest/tauri/scope/fs/struct.Scope.html
 //! @see https://ss64.com/mac/open.html
@@ -13,36 +13,44 @@ mod config;
 mod error;
 mod http;
 mod index;
+mod installer;
 mod keychain;
 mod links;
+mod menu;
+mod messages;
 mod notes;
 mod settings;
+mod shortcut;
 mod sync;
 mod updates;
 mod vault;
 mod watch;
 
 use std::{
+    env,
     ffi::OsStr,
+    fs, io,
     path::{Path, PathBuf},
-    process::Command,
+    process::{self, Command},
     sync::{Arc, Mutex, PoisonError},
+    thread::{sleep, spawn},
+    time::Duration,
 };
 
 use notify::RecommendedWatcher;
 use serde::Serialize;
 use tauri::{
     AppHandle, Emitter, Manager, RunEvent, State, WebviewWindow, WindowEvent, async_runtime,
-    menu::{AboutMetadata, Menu, MenuItem, PredefinedMenuItem, Submenu},
 };
+use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_dialog::DialogExt;
-use tauri_plugin_global_shortcut::{
-    Builder, Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState,
-};
+use tauri_plugin_window_state::StateFlags;
 
 use crate::{
+    config::DREVA_URL,
     error::AppError,
     index::{Index, KnownProperty, Query, Rows},
+    messages::TEXTS,
     sync::runner::{Signal, Status as SyncStatus, Syncer},
     vault::{Contents, Found, Note, Vault},
 };
@@ -53,31 +61,29 @@ const MAIN_WINDOW: &str = "main";
 /// Label of the window for a new note.
 const CAPTURE_WINDOW: &str = "capture";
 
-/// Identifier of the menu item that quits the app.
-const QUIT_ITEM: &str = "quit";
+/// Argument of the launch at login. With it, the window stays hidden.
+const LOGIN_ARGUMENT: &str = "--login";
 
-/// Identifier of the menu item that shows or hides the window for a new note.
-const CAPTURE_ITEM: &str = "capture";
+/// Interval between checks that the window has left the full screen.
+const FULL_SCREEN_INTERVAL: Duration = Duration::from_millis(100);
+
+/// Largest number of checks that the window has left the full screen.
+const FULL_SCREEN_CHECKS: usize = 30;
 
 /// Event about a change of the files in the folder.
 const CHANGED_EVENT: &str = "folder-changed";
-
-/// Identifier of the menu item that looks for a new version.
-const UPDATE_ITEM: &str = "update";
-
-/// Event about a request to find and install a new version.
-const UPDATE_EVENT: &str = "update-requested";
-
-/// Event about a request to quit the app.
-const QUIT_EVENT: &str = "quit-requested";
 
 /// Data that the windows need to show their controls.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Status {
     is_signed_in: bool,
+    /// Symbols of the global shortcut.
+    shortcut: String,
     /// False if another app uses the global shortcut.
     has_shortcut: bool,
+    is_launched_at_login: bool,
+    version: String,
 }
 
 /// Opened folder with the watcher of its files.
@@ -105,14 +111,6 @@ impl CurrentVault {
         let opened = current.as_ref().ok_or(AppError::NoFolder)?;
         Ok(Arc::clone(&opened.vault))
     }
-}
-
-/// Returns the global shortcut that opens the window.
-fn get_shortcut() -> Shortcut {
-    Shortcut::new(
-        Some(Modifiers::CONTROL | Modifiers::ALT | Modifiers::SUPER),
-        Code::KeyN,
-    )
 }
 
 /// Runs a blocking action on a background thread and logs an unexpected failure.
@@ -180,6 +178,38 @@ fn show_window(window: &WebviewWindow) -> tauri::Result<()> {
     window.set_focus()
 }
 
+/// Shows the window with all notes.
+fn show_main(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window(MAIN_WINDOW)
+        && let Err(error) = show_window(&window)
+    {
+        eprintln!("Failed to show the window: {error}");
+    }
+}
+
+/// Hides the window with all notes. Leaves the full screen first.
+fn hide_main(app: &AppHandle) -> tauri::Result<()> {
+    let Some(window) = app.get_webview_window(MAIN_WINDOW) else {
+        return Ok(());
+    };
+    if !window.is_fullscreen()? {
+        return window.hide();
+    }
+    window.set_fullscreen(false)?;
+    spawn(move || {
+        for _ in 0..FULL_SCREEN_CHECKS {
+            sleep(FULL_SCREEN_INTERVAL);
+            if !window.is_fullscreen().unwrap_or(false) {
+                break;
+            }
+        }
+        if let Err(error) = window.hide() {
+            eprintln!("Failed to hide the window: {error}");
+        }
+    });
+    Ok(())
+}
+
 /// Hides the app. The system returns the focus to the previous app.
 fn hide_app(app: &AppHandle) -> tauri::Result<()> {
     app.hide()
@@ -232,8 +262,77 @@ async fn get_status(app: AppHandle) -> Result<Status, AppError> {
     run(move || {
         Ok(Status {
             is_signed_in: account::is_signed_in(),
-            has_shortcut: app.global_shortcut().is_registered(get_shortcut()),
+            shortcut: shortcut::current_label(&app),
+            has_shortcut: shortcut::is_registered(&app),
+            is_launched_at_login: app.autolaunch().is_enabled().unwrap_or(false),
+            version: app.package_info().version.to_string(),
         })
+    })
+    .await
+}
+
+/// Replaces the global shortcut.
+#[tauri::command]
+async fn set_shortcut(app: AppHandle, shortcut: String) -> Result<(), AppError> {
+    run(move || shortcut::change(&app, &shortcut)).await
+}
+
+/// Turns the launch at login on or off.
+#[tauri::command]
+async fn set_launch_at_login(app: AppHandle, is_enabled: bool) -> Result<(), AppError> {
+    run(move || {
+        let launcher = app.autolaunch();
+        if is_enabled {
+            launcher.enable()
+        } else {
+            launcher.disable()
+        }
+        .map_err(AppError::other)
+    })
+    .await
+}
+
+/// Opens the website of the product.
+#[tauri::command]
+async fn open_site() -> Result<(), AppError> {
+    run(|| open_url(DREVA_URL)).await
+}
+
+/// Deletes a file or a folder of the app if it exists.
+fn delete_if_exists(path: &Path) -> Result<(), AppError> {
+    let result = if path.is_dir() {
+        fs::remove_dir_all(path)
+    } else {
+        fs::remove_file(path)
+    };
+    match result {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error.into()),
+        _ => Ok(()),
+    }
+}
+
+/// Deletes the data of the app from this computer and restarts the app. The notes stay.
+///
+/// - closes the folder and stops its synchronization
+/// - signs the user out and turns off the launch at login
+/// - deletes the settings, the index and the state of the synchronization
+#[tauri::command]
+async fn delete_data(app: AppHandle) -> Result<(), AppError> {
+    run(move || {
+        let vault = app.state::<CurrentVault>();
+        *vault.0.lock().unwrap_or_else(PoisonError::into_inner) = None;
+        let index = app.state::<CurrentIndex>();
+        *index.0.lock().unwrap_or_else(PoisonError::into_inner) = None;
+        if let Err(error) = account::sign_out() {
+            eprintln!("Failed to revoke the sign-in: {error:?}");
+        }
+        if app.autolaunch().is_enabled().unwrap_or(false) {
+            app.autolaunch().disable().map_err(AppError::other)?;
+        }
+        delete_if_exists(&settings::file_path(&app)?)?;
+        delete_if_exists(&index_folder(&app)?)?;
+        delete_if_exists(&sync::runner::store_folder(&app)?)?;
+        app.restart()
     })
     .await
 }
@@ -335,6 +434,12 @@ async fn create_table(
     run(move || vault.create_table(&folder, &title, &content)).await
 }
 
+/// Returns the folder with the indexes of the opened folders.
+fn index_folder(app: &AppHandle) -> Result<PathBuf, AppError> {
+    let folder = app.path().app_cache_dir().map_err(AppError::other)?;
+    Ok(folder.join("index"))
+}
+
 /// Runs an action with the index of the open folder after it is made equal to the files.
 fn with_index<T>(
     app: &AppHandle,
@@ -344,9 +449,8 @@ fn with_index<T>(
     let state = app.state::<CurrentIndex>();
     let mut current = state.0.lock().unwrap_or_else(PoisonError::into_inner);
     if current.as_ref().is_none_or(|(root, _)| *root != vault.root) {
-        let folder = app.path().app_cache_dir().map_err(AppError::other)?;
         let name = &vault::hash(vault.root.as_os_str().as_encoded_bytes())[..32];
-        let path = folder.join("index").join(format!("{name}.sqlite"));
+        let path = index_folder(app)?.join(format!("{name}.sqlite"));
         *current = Some((vault.root.clone(), Index::open(&path)?));
     }
     let (_, index) = current.as_mut().ok_or(AppError::NoFolder)?;
@@ -515,9 +619,7 @@ fn show_notes(app: AppHandle) -> Result<(), AppError> {
     if let Some(window) = app.get_webview_window(CAPTURE_WINDOW) {
         window.hide().map_err(AppError::other)?;
     }
-    if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
-        show_window(&window).map_err(AppError::other)?;
-    }
+    show_main(&app);
     Ok(())
 }
 
@@ -539,84 +641,30 @@ fn quit(app: AppHandle) {
     app.exit(0);
 }
 
-/// Builds the menu. Its quit item asks the window to save the notes first.
-fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
-    let separator = PredefinedMenuItem::separator(app)?;
-    let quit = MenuItem::with_id(app, QUIT_ITEM, "Quit Dreva", true, Some("Cmd+Q"))?;
-    let update = MenuItem::with_id(app, UPDATE_ITEM, "Check for Updates…", true, None::<&str>)?;
-    let capture = MenuItem::with_id(app, CAPTURE_ITEM, "Quick Note", true, None::<&str>)?;
-    Menu::with_items(
-        app,
-        &[
-            &Submenu::with_items(
-                app,
-                "Dreva",
-                true,
-                &[
-                    &PredefinedMenuItem::about(app, None, Some(AboutMetadata::default()))?,
-                    &update,
-                    &separator,
-                    &PredefinedMenuItem::hide(app, None)?,
-                    &PredefinedMenuItem::hide_others(app, None)?,
-                    &PredefinedMenuItem::show_all(app, None)?,
-                    &separator,
-                    &quit,
-                ],
-            )?,
-            &Submenu::with_items(app, "File", true, &[&capture])?,
-            &Submenu::with_items(
-                app,
-                "Edit",
-                true,
-                &[
-                    &PredefinedMenuItem::undo(app, None)?,
-                    &PredefinedMenuItem::redo(app, None)?,
-                    &separator,
-                    &PredefinedMenuItem::cut(app, None)?,
-                    &PredefinedMenuItem::copy(app, None)?,
-                    &PredefinedMenuItem::paste(app, None)?,
-                    &PredefinedMenuItem::select_all(app, None)?,
-                ],
-            )?,
-            &Submenu::with_items(
-                app,
-                "Window",
-                true,
-                &[
-                    &PredefinedMenuItem::minimize(app, None)?,
-                    &PredefinedMenuItem::fullscreen(app, None)?,
-                    &PredefinedMenuItem::close_window(app, None)?,
-                ],
-            )?,
-        ],
-    )
-}
-
 fn main() {
     tauri::Builder::default()
-        .plugin(Builder::new().build())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_autostart::init(
+            MacosLauncher::LaunchAgent,
+            Some(vec![LOGIN_ARGUMENT]),
+        ))
+        .plugin(
+            tauri_plugin_window_state::Builder::new()
+                .with_state_flags(StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED)
+                .build(),
+        )
         .manage(CurrentVault::default())
         .manage(CurrentIndex::default())
         .manage(WasActive::default())
-        .menu(build_menu)
-        .on_menu_event(|app, event| {
-            if event.id() == CAPTURE_ITEM {
-                toggle_capture(app);
-            } else if event.id() == UPDATE_ITEM {
-                if let Err(error) = app.emit_to(MAIN_WINDOW, UPDATE_EVENT, ()) {
-                    eprintln!("Failed to ask the window to check for updates: {error}");
-                }
-            } else if event.id() == QUIT_ITEM
-                && let Err(error) = app.emit_to(MAIN_WINDOW, QUIT_EVENT, ())
-            {
-                eprintln!("Failed to ask the window to save the notes: {error}");
-                app.exit(0);
-            }
-        })
+        .menu(menu::build)
         .invoke_handler(tauri::generate_handler![
             get_status,
+            set_shortcut,
+            set_launch_at_login,
+            open_site,
+            delete_data,
             restore_folder,
             choose_folder,
             open_folder,
@@ -654,7 +702,7 @@ fn main() {
                 let result = if window.label() == CAPTURE_WINDOW {
                     hide_capture(window.app_handle())
                 } else {
-                    window.hide()
+                    hide_main(window.app_handle())
                 };
                 if let Err(error) = result {
                     eprintln!("Failed to hide the window: {error}");
@@ -662,29 +710,24 @@ fn main() {
             }
         })
         .setup(|app| {
+            if installer::move_to_applications(app.handle(), TEXTS.language) {
+                process::exit(0);
+            }
             app.manage(Syncer::start(app.handle().clone()));
             updates::watch(app.handle().clone());
-            let shortcut = get_shortcut();
-            let registration =
-                app.global_shortcut()
-                    .on_shortcut(shortcut, |app, _shortcut, event| {
-                        if event.state() == ShortcutState::Pressed {
-                            toggle_capture(app);
-                        }
-                    });
-            if let Err(error) = registration {
-                eprintln!("Global shortcut {shortcut} is not available: {error}");
+            shortcut::start(app.handle());
+            menu::create_tray(app.handle())?;
+            if !env::args().any(|argument| argument == LOGIN_ARGUMENT) {
+                show_main(app.handle());
+                installer::offer_removal(app.handle(), TEXTS.language);
             }
             Ok(())
         })
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|app, event| {
-            if let RunEvent::Reopen { .. } = event
-                && let Some(window) = app.get_webview_window(MAIN_WINDOW)
-                && let Err(error) = show_window(&window)
-            {
-                eprintln!("Failed to show the window: {error}");
+            if let RunEvent::Reopen { .. } = event {
+                show_main(app);
             }
         });
 }

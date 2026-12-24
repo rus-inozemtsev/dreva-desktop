@@ -3,8 +3,10 @@
  * @see https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage
  */
 import { invoke } from "@tauri-apps/api/core";
-import { errorText, locale, texts } from "@/lib/messages";
+import { errorText, locale, texts, withKeys } from "@/lib/messages";
 import { deriveTitle } from "@/lib/paths";
+import { loadStatus } from "@/lib/status";
+import { markInactiveWindow } from "@/lib/window-state";
 
 /** Key under which the unsaved text is stored. */
 const DRAFT_KEY = "draft";
@@ -25,10 +27,20 @@ const openButton = find<HTMLButtonElement>("open");
 
 let isSaving = false;
 
+/** Text about the key combination that opens the window. */
+let hint = "";
+
 /** Shows a message in the footer. */
 function show(text: string, isError = false): void {
   message.textContent = text;
   message.classList.toggle("error", isError);
+}
+
+/** Shows the key combination that opens the window. */
+async function loadHint(): Promise<void> {
+  const { shortcut, hasShortcut } = await loadStatus();
+  hint = hasShortcut ? withKeys(texts.draftHint, shortcut) : "";
+  show(hint);
 }
 
 /** Updates the button and locks the text during a save. */
@@ -57,7 +69,7 @@ async function save(): Promise<void> {
     localStorage.removeItem(DRAFT_KEY);
     show(texts.saved);
     setTimeout(() => {
-      show(texts.draftHint);
+      show(hint);
       if (content.value === "") {
         void invoke("hide");
       }
@@ -74,7 +86,8 @@ content.placeholder = texts.draftPlaceholder;
 content.value = localStorage.getItem(DRAFT_KEY) ?? "";
 saveButton.textContent = `${texts.save} ⌘↩`;
 openButton.textContent = texts.allNotes;
-show(texts.draftHint);
+markInactiveWindow();
+void loadHint();
 refresh();
 
 content.addEventListener("input", () => {
@@ -101,6 +114,9 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-window.addEventListener("focus", () => content.focus());
+window.addEventListener("focus", () => {
+  content.focus();
+  void loadHint();
+});
 
 openButton.addEventListener("click", () => void invoke("show_notes"));

@@ -3,6 +3,27 @@ import type { ShortcutName } from "@/lib/shortcuts";
 
 /** Texts of the windows in one language. */
 interface Messages {
+  create: string;
+  deleted: string;
+  undo: string;
+  menu: string;
+  settings: string;
+  account: string;
+  accountHint: string;
+  launchAtLogin: string;
+  changeKeys: string;
+  pressKeys: string;
+  invalidShortcut: string;
+  busyShortcut: string;
+  folderSync: string;
+  configure: string;
+  version: string;
+  newVersion: string;
+  checkUpdates: string;
+  deleteData: string;
+  deleteDataTitle: string;
+  deleteDataText: string;
+  quickNoteHint: string;
   allNotes: string;
   backlinks: string;
   cancel: string;
@@ -10,8 +31,6 @@ interface Messages {
   chooseFolder: string;
   close: string;
   deleteFolder: string;
-  deleteNote: string;
-  deleteTable: string;
   denied: string;
   draftHint: string;
   draftPlaceholder: string;
@@ -19,8 +38,6 @@ interface Messages {
   editFolder: string;
   empty: string;
   emptyTitle: string;
-  emptyText: string;
-  nothingOpen: string;
   removeFolder: string;
   otherFolder: string;
   exists: string;
@@ -61,6 +78,8 @@ interface Messages {
     | "arrows"
     | "buttons"
     | "capture"
+    | "close"
+    | "submit"
     | "cells"
     | "link"
     | "moveColumn",
@@ -149,6 +168,28 @@ interface Messages {
 /** Texts of the windows in each language. */
 const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
   en: {
+    create: "Create",
+    deleted: "Deleted",
+    undo: "Undo",
+    menu: "Show the list",
+    settings: "Settings",
+    account: "Account",
+    accountHint: "Notes work without it. You need it only for the sync.",
+    launchAtLogin: "Launch at login",
+    changeKeys: "Change",
+    pressKeys: "Press the keys",
+    invalidShortcut: "Use a letter or a digit with at least two of ⌃ ⌥ ⇧ ⌘.",
+    busyShortcut: "This combination is taken. Try another one.",
+    folderSync: "Sync of the folder",
+    configure: "Configure",
+    version: "Version",
+    newVersion: "Version available:",
+    checkUpdates: "Check for updates",
+    deleteData: "Delete app data",
+    deleteDataTitle: "Delete the data of Dreva on this Mac?",
+    deleteDataText:
+      "The settings, the index, the state of the sync and the sign-in will be deleted. Your notes stay in their folder and in the account.",
+    quickNoteHint: "{keys} opens a quick note from any app",
     allNotes: "All notes ⌘O",
     backlinks: "Linked from",
     cancel: "Cancel",
@@ -156,22 +197,17 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
       "Another app changed this file. Your text is not saved yet.",
     chooseFolder: "Choose a folder",
     close: "Close",
-    deleteFolder: "Move the folder with everything in it to the Trash?",
-    deleteNote: "Move the note to the Trash?",
-    deleteTable: "Move the table to the Trash? The notes stay.",
+    deleteFolder: "Delete the folder with everything in it?",
     denied:
       "macOS does not allow access to this file. Check System Settings → Privacy & Security → Files and Folders.",
-    draftHint: "⌃⌥⌘N opens this window from any app",
+    draftHint: "{keys} opens this window from any app",
     draftPlaceholder: "What is on your mind?",
     edit: "Edit",
     editFolder: "Edit folder",
-    emptyTitle: "This folder has no notes yet",
-    emptyText:
-      "Each note is a Markdown file in this folder. Connect notes with [[title]] links.",
-    nothingOpen: "No note is open",
+    emptyTitle: "Your notes will be here",
     removeFolder: "Delete folder",
     otherFolder: "Open another folder",
-    empty: "Choose a note in the list or start here.",
+    empty: "Choose a note in the list or create a new one",
     exists: "This name is already taken.",
     failed: "Something went wrong. Please try again.",
     fileGone: "The file was moved or deleted. Its text is still here.",
@@ -180,17 +216,18 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     invalidName: "A name cannot start with a dot or contain [ ] | # ^ / \\ :",
     keepBoth: "Keep both",
     keepMine: "Keep my text",
-    keyboard: "Shortcuts",
+    keyboard: "Keys",
     leaveLinks: "Leave as is",
     name: "Name",
     newFolder: "New folder",
     newNote: "New note",
     noFolder: "No folder",
-    noShortcut: "Another app uses ⌃⌥⌘N, so quick notes will not open with it.",
+    noShortcut:
+      "Another app uses {keys}, so quick notes will not open with it.",
     notFound: "This file no longer exists.",
     notText: "This file is not a UTF-8 text or is too large.",
     notes: "Notes",
-    nothingFound: "Nothing found.",
+    nothingFound: "Nothing found",
     offline: "No connection. Your notes on this Mac still work.",
     openAnyway: "Open without saving",
     parent: "Inside folder",
@@ -203,9 +240,15 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     save: "Save",
     saveFailed: "Not saved, trying again",
     saved: "Saved",
-    saving: "Saving…",
+    saving: "Saving",
     search: "Search",
     shortcuts: {
+      removeSelected: "Delete the selected note or folder",
+      undo: "Undo the deletion",
+      settings: "Settings",
+      site: "Open dreva.plotno.by",
+      submit: "Save a form",
+      close: "Close, clear the search",
       account: "Sign in or out",
       arrows: "Move through the list, open and close folders",
       buttons: "Go to the next button",
@@ -217,7 +260,7 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
       newFolder: "New folder",
       newNote: "New note",
       openFolder: "Open another folder",
-      remove: "Delete the note",
+      remove: "Delete the open note",
       removeFolder: "Delete the selected folder",
       rename: "Rename the note",
       reveal: "Show in Finder",
@@ -227,9 +270,9 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
       filters: "Conditions of the table",
       columns: "Columns of the table",
       moveColumn: "Move the column in its header",
-      cells: "Move between cells, Enter changes a cell or opens a note",
+      cells: "Change a cell or open a note in a table",
       sync: "Sync of the folder",
-      toggleEditing: "Edit or read",
+      toggleEditing: "Edit or read, edit the selected folder",
       upload: "Copy the note to the account",
     },
     signIn: "Sign in",
@@ -262,7 +305,7 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     otherAccount:
       "This folder was synced with another account. Turn sync off and on again to use the current one.",
     signedOutSync: "Sign in to continue the sync.",
-    update: "Update to",
+    update: "Update",
     updating: "Installing the update. The app will restart…",
     upToDate: "This is the latest version.",
     updateTitle: "A new version is ready",
@@ -343,6 +386,29 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
       "Choose any folder with Markdown files or create a new one. The app works in it without the internet or an account.",
   },
   be: {
+    create: "Стварыць",
+    deleted: "Выдалена",
+    undo: "Вярнуць",
+    menu: "Паказаць спіс",
+    settings: "Налады",
+    account: "Акаўнт",
+    accountHint: "Нататкі працуюць і без яго. Ён патрэбны толькі для сінку.",
+    launchAtLogin: "Запускаць пры ўваходзе ў сістэму",
+    changeKeys: "Змяніць",
+    pressKeys: "Націсніце клавішы",
+    invalidShortcut:
+      "Патрэбныя літара або лічба і хаця б дзве клавішы з ⌃ ⌥ ⇧ ⌘.",
+    busyShortcut: "Гэта спалучэнне занятае. Паспрабуйце іншае.",
+    folderSync: "Сінк папкі",
+    configure: "Наладзіць",
+    version: "Версія",
+    newVersion: "Даступная версія",
+    checkUpdates: "Праверыць абнаўленні",
+    deleteData: "Выдаліць даныя праграмы",
+    deleteDataTitle: "Выдаліць даныя Dreva на гэтым Mac?",
+    deleteDataText:
+      "Выдаляцца налады, індэкс, стан сінку і ўваход. Нататкі застануцца ў сваёй папцы і ў акаўнце.",
+    quickNoteHint: "{keys} адкрывае хуткую нататку з любой праграмы",
     allNotes: "Усе нататкі ⌘O",
     backlinks: "Спасылаюцца сюды",
     cancel: "Скасаваць",
@@ -350,22 +416,17 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
       "Іншая праграма змяніла гэты файл. Ваш тэкст яшчэ не захаваны.",
     chooseFolder: "Выбраць папку",
     close: "Закрыць",
-    deleteFolder: "Перанесці папку з усім змесцівам у сметніцу?",
-    deleteNote: "Перанесці нататку ў сметніцу?",
-    deleteTable: "Перанесці табліцу ў сметніцу? Нататкі застануцца.",
+    deleteFolder: "Выдаліць папку з усім змесцівам?",
     denied:
       "macOS не дае доступу да гэтага файла. Праверце Сістэмныя налады → Прыватнасць і бяспека → Файлы і папкі.",
-    draftHint: "⌃⌥⌘N адкрывае гэта акно з любой праграмы",
+    draftHint: "{keys} адкрывае гэта акно з любой праграмы",
     draftPlaceholder: "Пра што думаеце?",
     edit: "Правіць",
     editFolder: "Змяніць папку",
-    emptyTitle: "У гэтай папцы пакуль няма нататак",
-    emptyText:
-      "Кожная нататка гэта файл Markdown у гэтай папцы. Звязвайце нататкі спасылкамі [[назва]].",
-    nothingOpen: "Нататка не адкрыта",
+    emptyTitle: "Тут будуць вашы нататкі",
     removeFolder: "Выдаліць папку",
     otherFolder: "Адкрыць іншую папку",
-    empty: "Выберыце нататку ў спісе або пачніце адсюль.",
+    empty: "Выберыце нататку ў спісе або стварыце новую",
     exists: "Такая назва ўжо занятая.",
     failed: "Не атрымалася. Паспрабуйце яшчэ раз.",
     fileGone: "Файл перанеслі або выдалілі. Яго тэкст застаўся тут.",
@@ -382,11 +443,11 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     newNote: "Новая нататка",
     noFolder: "Без папкі",
     noShortcut:
-      "⌃⌥⌘N занята іншай праграмай, хуткая нататка па ёй не адкрыецца.",
+      "{keys} занята іншай праграмай, хуткая нататка па ёй не адкрыецца.",
     notFound: "Гэтага файла больш няма.",
     notText: "Гэты файл не тэкст у UTF-8 або занадта вялікі.",
     notes: "Нататкі",
-    nothingFound: "Нічога не знайшлося.",
+    nothingFound: "Нічога не знайшлося",
     offline: "Няма сувязі. Нататкі на гэтым Mac працуюць і без яе.",
     openAnyway: "Адкрыць без захавання",
     parent: "Унутры папкі",
@@ -399,9 +460,15 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     save: "Захаваць",
     saveFailed: "Не захавана, спрабуем яшчэ раз",
     saved: "Захавана",
-    saving: "Захоўваем…",
+    saving: "Захоўваем",
     search: "Пошук",
     shortcuts: {
+      removeSelected: "Выдаліць выбраную нататку або папку",
+      undo: "Вярнуць выдаленае",
+      settings: "Налады",
+      site: "Адкрыць dreva.plotno.by",
+      submit: "Захаваць форму",
+      close: "Закрыць, ачысціць пошук",
       account: "Увайсці або выйсці",
       arrows: "Рухацца па спісе, адкрываць і закрываць папкі",
       buttons: "Да наступнай кнопкі",
@@ -413,7 +480,7 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
       newFolder: "Новая папка",
       newNote: "Новая нататка",
       openFolder: "Адкрыць іншую папку",
-      remove: "Выдаліць нататку",
+      remove: "Выдаліць адкрытую нататку",
       removeFolder: "Выдаліць выбраную папку",
       rename: "Змяніць назву",
       reveal: "Паказаць у Finder",
@@ -423,9 +490,9 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
       filters: "Умовы табліцы",
       columns: "Калонкі табліцы",
       moveColumn: "Перасунуць калонку ў яе загалоўку",
-      cells: "Рух па ячэйках, Enter мяняе ячэйку або адкрывае нататку",
+      cells: "Змяніць ячэйку або адкрыць нататку ў табліцы",
       sync: "Сінк папкі",
-      toggleEditing: "Правіць або чытаць",
+      toggleEditing: "Правіць або чытаць, змяніць выбраную папку",
       upload: "Скапіяваць нататку ў акаўнт",
     },
     signIn: "Увайсці",
@@ -458,7 +525,7 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     otherAccount:
       "Гэтую папку сінхранізавалі з іншым акаўнтам. Выключыце сінк і ўключыце зноў, каб узяць цяперашні.",
     signedOutSync: "Увайдзіце, каб працягнуць сінк.",
-    update: "Абнавіць да",
+    update: "Абнавіць",
     updating: "Усталёўваем абнаўленне. Праграма перазапусціцца…",
     upToDate: "Гэта апошняя версія.",
     updateTitle: "Ёсць новая версія",
@@ -539,6 +606,28 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
       "Выберыце любую папку з файламі Markdown або стварыце новую. Праграма працуе ў ёй без інтэрнэту і акаўнта.",
   },
   ru: {
+    create: "Создать",
+    deleted: "Удалено",
+    undo: "Вернуть",
+    menu: "Показать список",
+    settings: "Настройки",
+    account: "Аккаунт",
+    accountHint: "Заметки работают и без него. Он нужен только для синка.",
+    launchAtLogin: "Запускать при входе в систему",
+    changeKeys: "Изменить",
+    pressKeys: "Нажмите клавиши",
+    invalidShortcut: "Нужны буква или цифра и хотя бы две клавиши из ⌃ ⌥ ⇧ ⌘.",
+    busyShortcut: "Это сочетание занято. Попробуйте другое.",
+    folderSync: "Синк папки",
+    configure: "Настроить",
+    version: "Версия",
+    newVersion: "Доступна версия",
+    checkUpdates: "Проверить обновления",
+    deleteData: "Удалить данные приложения",
+    deleteDataTitle: "Удалить данные Dreva на этом Mac?",
+    deleteDataText:
+      "Удалятся настройки, индекс, состояние синка и вход. Заметки останутся в своей папке и в аккаунте.",
+    quickNoteHint: "{keys} открывает быструю заметку из любой программы",
     allNotes: "Все заметки ⌘O",
     backlinks: "Ссылаются сюда",
     cancel: "Отмена",
@@ -546,22 +635,17 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
       "Другая программа изменила этот файл. Ваш текст ещё не сохранён.",
     chooseFolder: "Выбрать папку",
     close: "Закрыть",
-    deleteFolder: "Переместить папку со всем содержимым в Корзину?",
-    deleteNote: "Переместить заметку в Корзину?",
-    deleteTable: "Переместить таблицу в Корзину? Заметки останутся.",
+    deleteFolder: "Удалить папку со всем содержимым?",
     denied:
       "macOS не даёт доступа к этому файлу. Проверьте Системные настройки → Конфиденциальность и безопасность → Файлы и папки.",
-    draftHint: "⌃⌥⌘N открывает это окно из любой программы",
+    draftHint: "{keys} открывает это окно из любой программы",
     draftPlaceholder: "О чём думаете?",
     edit: "Править",
     editFolder: "Изменить папку",
-    emptyTitle: "В этой папке пока нет заметок",
-    emptyText:
-      "Каждая заметка это файл Markdown в этой папке. Связывайте заметки ссылками [[название]].",
-    nothingOpen: "Заметка не открыта",
+    emptyTitle: "Здесь будут ваши заметки",
     removeFolder: "Удалить папку",
     otherFolder: "Открыть другую папку",
-    empty: "Выберите заметку в списке или начните отсюда.",
+    empty: "Выберите заметку в списке или создайте новую",
     exists: "Такое название уже занято.",
     failed: "Не получилось. Попробуйте ещё раз.",
     fileGone: "Файл переместили или удалили. Его текст остался здесь.",
@@ -578,11 +662,11 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     newNote: "Новая заметка",
     noFolder: "Без папки",
     noShortcut:
-      "⌃⌥⌘N занято другой программой, быстрая заметка по нему не откроется.",
+      "{keys} занято другой программой, быстрая заметка по нему не откроется.",
     notFound: "Этого файла больше нет.",
     notText: "Этот файл не текст в UTF-8 или слишком большой.",
     notes: "Заметки",
-    nothingFound: "Ничего не нашлось.",
+    nothingFound: "Ничего не нашлось",
     offline: "Нет связи. Заметки на этом Mac работают и без неё.",
     openAnyway: "Открыть без сохранения",
     parent: "Внутри папки",
@@ -595,9 +679,15 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     save: "Сохранить",
     saveFailed: "Не сохранено, пробуем ещё раз",
     saved: "Сохранено",
-    saving: "Сохраняем…",
+    saving: "Сохраняем",
     search: "Поиск",
     shortcuts: {
+      removeSelected: "Удалить выбранную заметку или папку",
+      undo: "Вернуть удалённое",
+      settings: "Настройки",
+      site: "Открыть dreva.plotno.by",
+      submit: "Сохранить форму",
+      close: "Закрыть, очистить поиск",
       account: "Войти или выйти",
       arrows: "Двигаться по списку, открывать и закрывать папки",
       buttons: "К следующей кнопке",
@@ -609,7 +699,7 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
       newFolder: "Новая папка",
       newNote: "Новая заметка",
       openFolder: "Открыть другую папку",
-      remove: "Удалить заметку",
+      remove: "Удалить открытую заметку",
       removeFolder: "Удалить выбранную папку",
       rename: "Изменить название",
       reveal: "Показать в Finder",
@@ -619,9 +709,9 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
       filters: "Условия таблицы",
       columns: "Колонки таблицы",
       moveColumn: "Передвинуть колонку в её заголовке",
-      cells: "Движение по ячейкам, Enter меняет ячейку или открывает заметку",
+      cells: "Изменить ячейку или открыть заметку в таблице",
       sync: "Синк папки",
-      toggleEditing: "Править или читать",
+      toggleEditing: "Править или читать, изменить выбранную папку",
       upload: "Скопировать заметку в аккаунт",
     },
     signIn: "Войти",
@@ -654,7 +744,7 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     otherAccount:
       "Эту папку синхронизировали с другим аккаунтом. Выключите синк и включите снова, чтобы взять текущий.",
     signedOutSync: "Войдите, чтобы продолжить синк.",
-    update: "Обновить до",
+    update: "Обновить",
     updating: "Устанавливаем обновление. Приложение перезапустится…",
     upToDate: "Это последняя версия.",
     updateTitle: "Есть новая версия",
@@ -738,6 +828,8 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
 
 /** Codes of the errors that have their own text. */
 const ERRORS = [
+  "busyShortcut",
+  "invalidShortcut",
   "denied",
   "exists",
   "invalidName",
@@ -763,4 +855,9 @@ export const texts = MESSAGES[locale];
 export function errorText(error: unknown): string {
   const code = ERRORS.find((item) => item === error);
   return code ? texts[code] : texts.failed;
+}
+
+/** Puts a key combination into a text. */
+export function withKeys(text: string, keys: string): string {
+  return text.replace("{keys}", keys);
 }

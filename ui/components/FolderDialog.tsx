@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Dialog } from "@/components/Dialog";
 import { FolderSelect } from "@/components/FolderSelect";
 import { errorText, texts } from "@/lib/messages";
-import { FIELD, PRIMARY_BUTTON, TEXT_BUTTON } from "@/lib/styles";
+import { FIELD, ACTION_BUTTON, TOOL_BUTTON } from "@/lib/styles";
 import type { Folder } from "@/lib/types";
 
 /** Values of the folder form. */
@@ -50,7 +50,13 @@ export function FolderDialog({
       onClose={onClose}
     >
       <form
-        className="mt-5 flex flex-col gap-5"
+        className="mt-4 flex flex-col gap-4"
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && event.metaKey) {
+            event.preventDefault();
+            event.currentTarget.requestSubmit();
+          }
+        }}
         onSubmit={(event) => {
           event.preventDefault();
           void submit(new FormData(event.currentTarget));
@@ -80,11 +86,11 @@ export function FolderDialog({
             {error}
           </p>
         )}
-        <div className="flex items-center gap-5">
-          <button type="submit" className={PRIMARY_BUTTON}>
+        <div className="flex items-center gap-2">
+          <button type="submit" className={ACTION_BUTTON}>
             {texts.save}
           </button>
-          <button type="button" onClick={onClose} className={TEXT_BUTTON}>
+          <button type="button" onClick={onClose} className={TOOL_BUTTON}>
             {texts.cancel}
           </button>
         </div>

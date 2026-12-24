@@ -9,10 +9,9 @@ interface ToolButtonProps {
   shortcut?: ShortcutName;
   /** Shows the label next to the icon. Otherwise the label is only a hint. */
   hasLabel?: boolean;
-  /** Hides the label in a narrow window. */
-  isCompact?: boolean;
   /** State of the part of the window that the button shows or hides. */
   isExpanded?: boolean;
+  className?: string;
   onClick: () => void;
 }
 
@@ -22,23 +21,21 @@ export function ToolButton({
   label,
   shortcut,
   hasLabel,
-  isCompact,
   isExpanded,
+  className = "",
   onClick,
 }: ToolButtonProps) {
   return (
     <button
       type="button"
       title={shortcut ? `${label} ${describeShortcut(shortcut)}` : label}
-      aria-label={label}
+      aria-label={hasLabel ? undefined : label}
       aria-expanded={isExpanded}
       onClick={onClick}
-      className={`${TOOL_BUTTON} aria-expanded:bg-hover aria-expanded:text-foreground`}
+      className={`${TOOL_BUTTON} aria-expanded:bg-hover aria-expanded:text-foreground ${className}`}
     >
       <Icon name={icon} />
-      {hasLabel && (
-        <span className={isCompact ? "max-md:hidden" : undefined}>{label}</span>
-      )}
+      {hasLabel && label}
     </button>
   );
 }

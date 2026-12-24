@@ -69,11 +69,16 @@ pub struct Syncer {
     status: Mutex<Status>,
 }
 
+/// Returns the folder with the states of the synchronization.
+pub fn store_folder(app: &AppHandle) -> Result<PathBuf, AppError> {
+    let folder = app.path().app_data_dir().map_err(AppError::other)?;
+    Ok(folder.join("sync"))
+}
+
 /// Returns the path of the database with the state of the synchronization of a folder.
 fn store_path(app: &AppHandle, root: &Path) -> Result<PathBuf, AppError> {
-    let folder = app.path().app_data_dir().map_err(AppError::other)?;
     let name = &hash(root.as_os_str().as_encoded_bytes())[..32];
-    Ok(folder.join("sync").join(format!("{name}.sqlite")))
+    Ok(store_folder(app)?.join(format!("{name}.sqlite")))
 }
 
 /// Synchronizes the open folder. Returns nothing if the synchronization of the folder is off.

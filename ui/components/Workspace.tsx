@@ -5,27 +5,35 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import {
+  type ReactNode,
   useEffect,
   useEffectEvent,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react";
+import type { Notice } from "@/components/App";
 import type { Question } from "@/components/ChoiceDialog";
-import { EmptyState, type StartAction } from "@/components/EmptyState";
+import { EmptyState } from "@/components/EmptyState";
 import { FolderDialog, type FolderValues } from "@/components/FolderDialog";
 import { Icon } from "@/components/Icon";
 import { groupByParent, NoteTree } from "@/components/NoteTree";
 import { NoteView } from "@/components/NoteView";
-import { ShortcutsDialog } from "@/components/ShortcutsDialog";
 import { SyncDialog } from "@/components/SyncDialog";
 import { TableView } from "@/components/TableView";
 import { ToolButton } from "@/components/ToolButton";
+import { WindowHeader } from "@/components/WindowHeader";
 import { NEW_TABLE } from "@/lib/base-file";
 import { allowDrop, type DroppedItem, readDrop } from "@/lib/drag";
 import { loadContents } from "@/lib/folder";
-import { moveFocus } from "@/lib/list-keys";
+import {
+  focusedTreeItem,
+  focusTreeItem,
+  leaveTreeItem,
+  moveFocus,
+} from "@/lib/list-keys";
 import { errorText, texts } from "@/lib/messages";
 import {
   checkAll,
@@ -46,13 +54,18 @@ import {
   movedPath,
   titleOf,
 } from "@/lib/paths";
+import {
+  finishRemoval,
+  startRemoval,
+  undoRemoval,
+  useRemoval,
+} from "@/lib/removal";
 import { describeShortcut, useShortcuts } from "@/lib/shortcuts";
 import { plainText } from "@/lib/plain-text";
-import { FIELD, OUTLINE_BUTTON, TOOL_BUTTON } from "@/lib/styles";
+import { ACTION_BUTTON, FIELD, HEADER_BUTTON } from "@/lib/styles";
 import { describeSync, isConflict, useSync } from "@/lib/sync";
 import type { Contents, Folder, FoundNote } from "@/lib/types";
 import { useDebounced } from "@/lib/use-debounced";
-import { useFullScreen } from "@/lib/use-full-screen";
 
 /** Pause in typing after which the search starts, in milliseconds. */
 const SEARCH_DELAY = 200;
@@ -64,12 +77,27 @@ const NOTE_KEY = "note:";
 interface WorkspaceProps {
   /** Full path of the opened folder. */
   root: string;
-  error: string;
+  /** Messages under the header. */
+  notices: ReactNode;
+  onNotice: (notice: Notice | null) => void;
   ask: (question: Question) => Promise<boolean | null>;
-  /** Number of a new version of the app. */
-  newVersion: string | null;
-  onUpdate: () => void;
+  isSignedIn: boolean;
+  onSignIn: () => Promise<void>;
+  /** True while the state of the sync is shown. */
+  hasSync: boolean;
+  onOpenDialog: (dialog: "settings" | "sync" | "keys" | null) => void;
   onChooseFolder: () => void;
+}
+
+/** Returns the contents of the folder without the given items and everything inside them. */
+function withoutPaths(contents: Contents, paths: string[]): Contents {
+  const isVisible = (id: string) => !paths.some((path) => isInside(id, path));
+  return {
+    folders: contents.folders.filter(({ id }) => isVisible(id)),
+    notes: contents.notes.filter(({ id }) => isVisible(id)),
+    tables: contents.tables.filter(({ id }) => isVisible(id)),
+    pictures: contents.pictures.filter(isVisible),
+  };
 }
 
 /** Subscription for a window without an open note. */
@@ -78,13 +106,16 @@ const subscribeToNothing = () => () => undefined;
 /** Notes of the opened folder: the tree, the search and the open note. */
 export function Workspace({
   root,
-  error,
+  notices,
+  onNotice,
   ask,
-  newVersion,
-  onUpdate,
+  isSignedIn,
+  onSignIn,
+  hasSync,
+  onOpenDialog,
   onChooseFolder,
 }: WorkspaceProps) {
-  const [contents, setContents] = useState<Contents>({
+  const [allContents, setContents] = useState<Contents>({
     folders: [],
     notes: [],
     tables: [],
@@ -94,23 +125,29 @@ export function Workspace({
   const [table, setTable] = useState<string | null>(null);
   const [selectedFolder, setSelectedFolder] = useState<string | null>(null);
   const [form, setForm] = useState<{ folder?: Folder } | null>(null);
-  const [notice, setNotice] = useState("");
   const [isLoaded, setIsLoaded] = useState(false);
   const [search, setSearch] = useState("");
-  const [found, setFound] = useState<FoundNote[]>([]);
+  const [allFound, setFound] = useState<FoundNote[]>([]);
+  const [isTreeOpen, setIsTreeOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
-  const [hasHelp, setHasHelp] = useState(false);
-  const [isSignedIn, setIsSignedIn] = useState(false);
-  const [hasSync, setHasSync] = useState(false);
   const sync = useSync();
-  const isFullScreen = useFullScreen();
   const openFolders = useOpenFolders();
   const searchRef = useRef<HTMLInputElement>(null);
   const latestOpening = useRef(0);
+  /** Function of the latest render that opens a note. */
+  const latestOpen = useRef<(path: string) => void>(() => undefined);
 
   const sessionPath = useSyncExternalStore(
     session?.subscribe ?? subscribeToNothing,
     () => session?.getSnapshot().path ?? null,
+  );
+  const { hidden } = useRemoval();
+  const contents = useMemo(
+    () => withoutPaths(allContents, hidden),
+    [allContents, hidden],
+  );
+  const found = allFound.filter(
+    ({ path }) => !hidden.some((item) => isInside(path, item)),
   );
   /** Path of the open note or table. */
   const noteId = table ?? sessionPath;
@@ -126,23 +163,24 @@ export function Workspace({
       setContents(await loadContents());
       await checkAll();
     } catch (cause) {
-      setNotice(errorText(cause));
+      onNotice({ text: errorText(cause), isError: true });
     }
   };
 
   /** Runs an action and shows its error. */
   const run = async (action: () => Promise<unknown>) => {
-    setNotice("");
+    onNotice(null);
     try {
       await action();
     } catch (cause) {
-      setNotice(errorText(cause));
+      onNotice({ text: errorText(cause), isError: true });
     }
   };
 
   /** Opens a note instead of the current one, or closes the current one. */
   const open = (path: string | null) =>
     run(async () => {
+      setIsTreeOpen(false);
       latestOpening.current += 1;
       const opening = latestOpening.current;
       const isOpeningTable = path !== null && isTable(path);
@@ -164,8 +202,13 @@ export function Workspace({
       }
     });
 
+  useLayoutEffect(() => {
+    latestOpen.current = (path) => void open(path);
+  });
+
   const createNote = (title: string, parent: string | null) =>
     run(async () => {
+      await finishRemoval();
       const path = await invoke<string>("create_note", {
         folder: parent ?? "",
         title,
@@ -179,6 +222,7 @@ export function Workspace({
 
   const createTable = () =>
     run(async () => {
+      await finishRemoval();
       const path = await invoke<string>("create_table", {
         folder: folderId ?? "",
         title: texts.tableTitle,
@@ -210,6 +254,7 @@ export function Workspace({
     if (from === to) {
       return true;
     }
+    await finishRemoval();
     await saveAll();
     const count = await invoke<number>("count_link_updates", { from, to });
     const answer =
@@ -236,29 +281,70 @@ export function Workspace({
     return true;
   };
 
-  const remove = (path: string, title: string) =>
-    run(async () => {
-      if (await ask({ title, text: titleOf(path), confirm: texts.toTrash })) {
-        await trashItem(path);
-        if (noteId && isInside(noteId, path)) {
-          setSession(null);
-          setTable(null);
-          localStorage.removeItem(`${NOTE_KEY}${root}`);
+  /**
+   * Moves a note, a table or a folder to the Trash after the time during which the user can return it.
+   *
+   * - asks about a folder that is not empty
+   * - moves the focus to the neighbor in the tree and closes the deleted note
+   * - returns the note, the folder and the focus if the deletion is undone
+   */
+  const remove = async (item: DroppedItem) => {
+    const { kind, id } = item;
+    const files = [...contents.notes, ...contents.tables, ...contents.folders];
+    const isFilled = files.some(
+      (file) => file.id !== id && isInside(file.id, id),
+    );
+    if (
+      isFilled &&
+      !(await ask({
+        title: texts.deleteFolder,
+        text: fileName(id),
+        confirm: texts.remove,
+        isDangerous: true,
+      }))
+    ) {
+      return;
+    }
+    const openPath = noteId && isInside(noteId, id) ? noteId : null;
+    onNotice(null);
+    leaveTreeItem();
+    startRemoval({
+      path: id,
+      onCommit: async () => {
+        try {
+          await trashItem(id);
+        } catch (cause) {
+          onNotice({ text: errorText(cause), isError: true });
         }
         await refresh();
-      }
+      },
+      onUndo: () => {
+        if (openPath) {
+          latestOpen.current(openPath);
+        }
+        if (kind === "folder") {
+          setSelectedFolder(id);
+        }
+        focusTreeItem(item);
+      },
     });
+    if (openPath) {
+      await open(null);
+    }
+  };
 
   const removeFolder = () => {
-    if (folderId) {
-      void remove(folderId, texts.deleteFolder);
+    if (!folderId) {
+      return false;
     }
+    void remove({ kind: "folder", id: folderId });
   };
 
   const saveFolder = async (
     edited: Folder | undefined,
     { name, parentId }: FolderValues,
   ) => {
+    await finishRemoval();
     if (edited) {
       await move(edited.id, joinPath(parentId, name));
       return;
@@ -278,24 +364,6 @@ export function Workspace({
     }
   };
 
-  const signIn = async () => {
-    setNotice(texts.signingIn);
-    await invoke("sign_in");
-    setIsSignedIn(true);
-    setNotice(texts.signedIn);
-  };
-
-  const toggleAccount = () =>
-    run(async () => {
-      if (isSignedIn) {
-        setIsSignedIn(false);
-        await invoke("sign_out");
-        setNotice(texts.signedOut);
-      } else {
-        await signIn();
-      }
-    });
-
   /** Sends a copy of the open note to the account. Signs the user in if it is needed. */
   const upload = () =>
     run(async () => {
@@ -304,32 +372,58 @@ export function Workspace({
       }
       const { path, draft } = session.getSnapshot();
       const note = { title: titleOf(path), content: draft };
-      setNotice(texts.uploading);
+      onNotice({ text: texts.uploading });
       try {
         await invoke("upload_note", note);
       } catch (cause) {
         if (cause !== "signedOut") {
           throw cause;
         }
-        await signIn();
+        onNotice({ text: texts.signingIn });
+        await onSignIn();
         await invoke("upload_note", note);
       }
-      setIsSignedIn(true);
-      setNotice(texts.uploaded);
+      onNotice({ text: texts.uploaded });
     });
 
+  const createHere = () => void createNote(texts.newNote, folderId);
+
+  /** Shows the list in a narrow window and selects the text of the search. */
+  const focusSearch = () => {
+    setIsTreeOpen(true);
+    setTimeout(() => searchRef.current?.select());
+  };
+
   useShortcuts({
-    search: () => searchRef.current?.select(),
-    newNote: () => void createNote(texts.newNote, folderId),
+    search: focusSearch,
+    newNote: createHere,
     newTable: () => void createTable(),
     newFolder: () => setForm({}),
-    editFolder: () => folder && setForm({ folder }),
+    toggleEditing: () => {
+      const item = focusedTreeItem();
+      const edited = contents.folders.find(({ id }) => id === item?.id);
+      if (!edited) {
+        return false;
+      }
+      setForm({ folder: edited });
+    },
+    editFolder: () => {
+      if (!folder) {
+        return false;
+      }
+      setForm({ folder });
+    },
+    removeSelected: () => {
+      const item = focusedTreeItem();
+      if (!item) {
+        return false;
+      }
+      void remove(item);
+    },
     removeFolder,
+    undo: undoRemoval,
     openFolder: onChooseFolder,
-    account: () => void toggleAccount(),
-    help: () => setHasHelp(true),
-    sync: () => setHasSync(true),
-    update: onUpdate,
+    sync: () => onOpenDialog("sync"),
   });
 
   const start = useEffectEvent(async () => {
@@ -337,7 +431,7 @@ export function Workspace({
     const path = localStorage.getItem(`${NOTE_KEY}${root}`);
     if (path) {
       await open(path);
-      setNotice("");
+      onNotice(null);
     }
     setIsLoaded(true);
   });
@@ -345,15 +439,6 @@ export function Workspace({
 
   useEffect(() => {
     void start();
-    invoke<{ isSignedIn: boolean; hasShortcut: boolean }>("get_status").then(
-      (status) => {
-        setIsSignedIn(status.isSignedIn);
-        if (!status.hasShortcut) {
-          setNotice(texts.noShortcut);
-        }
-      },
-      () => undefined,
-    );
     const unlisten = listen("folder-changed", () => update());
     const onFocus = () => update();
     const onBlur = () => void saveAll();
@@ -384,134 +469,100 @@ export function Workspace({
     };
   }, [query, contents]);
 
-  const message = notice || error;
-
-  const startActions: StartAction[] = [
-    {
-      icon: "plus",
-      label: texts.newNote,
-      shortcut: "newNote",
-      run: () => void createNote(texts.newNote, folderId),
-    },
-    {
-      icon: "search",
-      label: texts.search,
-      shortcut: "search",
-      run: () => searchRef.current?.select(),
-    },
-    {
-      icon: "table",
-      label: texts.newTable,
-      shortcut: "newTable",
-      run: () => void createTable(),
-    },
-    {
-      icon: "folder",
-      label: texts.otherFolder,
-      shortcut: "openFolder",
-      run: onChooseFolder,
-    },
-    {
-      icon: "keyboard",
-      label: texts.keyboard,
-      shortcut: "help",
-      run: () => setHasHelp(true),
-    },
-  ];
-
   return (
     <div className="flex h-screen flex-col">
-      <header
-        data-tauri-drag-region
-        className={`flex h-14 shrink-0 items-center gap-1 border-b border-line pr-3 ${isFullScreen ? "pl-4" : "pl-22"}`}
-      >
-        <span className="pointer-events-none text-sm font-semibold">Dreva</span>
+      <WindowHeader>
+        <button
+          type="button"
+          aria-label={texts.menu}
+          title={texts.menu}
+          onClick={() => setIsTreeOpen(!isTreeOpen)}
+          className={`ml-1 lg:hidden ${HEADER_BUTTON}`}
+        >
+          <Icon name="menu" />
+        </button>
         <button
           type="button"
           title={`${root}\n${texts.otherFolder} ${describeShortcut("openFolder")}`}
           onClick={onChooseFolder}
-          className={`ml-2 min-w-0 shrink! ${TOOL_BUTTON}`}
+          className={`min-w-0 shrink! lg:ml-1 ${HEADER_BUTTON}`}
         >
           <Icon name="folder" />
           <span className="max-w-60 truncate">{fileName(root)}</span>
           <Icon name="chevron" className="size-3 rotate-90" />
         </button>
         <span data-tauri-drag-region className="h-full flex-1" />
-        {newVersion && (
-          <button
-            type="button"
-            onClick={onUpdate}
-            className={`mr-1 ${OUTLINE_BUTTON}`}
-          >
-            <Icon name="download" />
-            {texts.update} {newVersion}
-          </button>
-        )}
-        <ToolButton
-          icon="keyboard"
-          label={texts.keyboard}
-          shortcut="help"
-          onClick={() => setHasHelp(true)}
-        />
         <ToolButton
           icon="sync"
           label={describeSync(sync.status)}
           shortcut="sync"
           hasLabel
-          isCompact
-          onClick={() => setHasSync(true)}
+          className="-mr-2 h-7! px-2!"
+          onClick={() => onOpenDialog("sync")}
         />
-        <button
-          type="button"
-          title={describeShortcut("account")}
-          onClick={() => void toggleAccount()}
-          className={TOOL_BUTTON}
-        >
-          {isSignedIn ? texts.signOut : texts.signIn}
-        </button>
-      </header>
-      {message && (
-        <p
-          role="status"
-          className="shrink-0 border-b border-line bg-white px-4 py-2 text-sm text-danger select-text"
-        >
-          {message}
-        </p>
-      )}
+      </WindowHeader>
+      {notices}
 
-      <div className="grid min-h-0 flex-1 grid-cols-[16rem_minmax(0,1fr)]">
+      <div className="relative flex min-h-0 flex-1">
+        {isTreeOpen && (
+          <div
+            aria-hidden="true"
+            onClick={() => setIsTreeOpen(false)}
+            className="absolute inset-0 z-10 bg-foreground/30 lg:hidden"
+          />
+        )}
         <aside
-          onKeyDown={moveFocus}
-          className="flex min-h-0 min-w-0 flex-col gap-3 border-r border-line bg-hover/40 px-3 pt-3"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              if (search) {
+                setSearch("");
+              } else {
+                setIsTreeOpen(false);
+              }
+            }
+            moveFocus(event);
+          }}
+          className={`w-sidebar shrink-0 flex-col gap-3 border-r border-line bg-background p-3 pt-1 pb-2 max-lg:absolute max-lg:inset-y-0 max-lg:left-0 max-lg:z-20 max-lg:pt-3 max-lg:shadow-xl lg:flex ${isTreeOpen ? "flex" : "hidden"}`}
         >
-          <label className="relative block">
-            <Icon
-              name="search"
-              className="absolute top-1/2 left-2.5 -translate-y-1/2 text-muted"
-            />
-            <input
-              ref={searchRef}
-              data-list-item
-              type="search"
-              autoCorrect="off"
-              spellCheck={false}
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              onKeyDown={(event) => {
-                if (
-                  event.key === "Enter" &&
-                  !event.nativeEvent.isComposing &&
-                  query === search.trim() &&
-                  found[0]
-                ) {
-                  void open(found[0].path);
-                }
-              }}
-              placeholder={`${texts.search} ${describeShortcut("search")}`}
-              aria-label={texts.search}
-              className={`appearance-none py-1.5! pl-8! text-sm ${FIELD}`}
-            />
-          </label>
+          <div className="flex gap-2">
+            <label className="relative block min-w-0 flex-1">
+              <Icon
+                name="search"
+                className="absolute top-1/2 left-2.5 -translate-y-1/2 text-muted"
+              />
+              <input
+                ref={searchRef}
+                data-list-item
+                type="search"
+                autoCorrect="off"
+                spellCheck={false}
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                onKeyDown={(event) => {
+                  if (
+                    event.key === "Enter" &&
+                    !event.nativeEvent.isComposing &&
+                    query === search.trim() &&
+                    found[0]
+                  ) {
+                    void open(found[0].path);
+                  }
+                }}
+                placeholder={`${texts.search} ${describeShortcut("search")}`}
+                aria-label={texts.search}
+                className={`appearance-none pl-8! ${FIELD}`}
+              />
+            </label>
+            <button
+              type="button"
+              title={`${texts.newNote} ${describeShortcut("newNote")}`}
+              aria-label={texts.newNote}
+              onClick={createHere}
+              className={`px-2.5! ${ACTION_BUTTON}`}
+            >
+              <Icon name="plus" />
+            </button>
+          </div>
 
           {query ? (
             <ul className="min-h-0 flex-1 overflow-y-auto pb-6">
@@ -522,7 +573,7 @@ export function Workspace({
                     data-list-item
                     aria-current={path === noteId ? "page" : undefined}
                     onClick={() => void open(path)}
-                    className="block w-full rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-hover focus-visible:bg-hover aria-[current=page]:bg-line/60"
+                    className="block w-full rounded-control px-2 py-1.5 text-left text-sm outline-none hover:bg-hover focus-visible:bg-hover aria-[current=page]:bg-line/60"
                   >
                     <span className="block truncate font-medium">
                       {titleOf(path)}
@@ -557,7 +608,7 @@ export function Workspace({
                       icon="trash"
                       label={texts.removeFolder}
                       shortcut="removeFolder"
-                      onClick={removeFolder}
+                      onClick={() => void removeFolder()}
                     />
                   </>
                 )}
@@ -572,12 +623,6 @@ export function Workspace({
                   label={texts.newTable}
                   shortcut="newTable"
                   onClick={() => void createTable()}
-                />
-                <ToolButton
-                  icon="plus"
-                  label={texts.newNote}
-                  shortcut="newNote"
-                  onClick={() => void createNote(texts.newNote, folderId)}
                 />
               </div>
               <nav
@@ -606,17 +651,35 @@ export function Workspace({
               </nav>
             </>
           )}
+          <div className="-mb-1 flex border-t border-line pt-1">
+            <ToolButton
+              icon="keyboard"
+              label={texts.keyboard}
+              shortcut="help"
+              hasLabel
+              onClick={() => onOpenDialog("keys")}
+            />
+            <ToolButton
+              icon="settings"
+              label={texts.settings}
+              shortcut="settings"
+              hasLabel
+              onClick={() => onOpenDialog("settings")}
+            />
+          </div>
         </aside>
 
-        <main className="min-w-0 overflow-y-auto px-6 pt-3 pb-10 lg:px-10">
-          <div className={`mx-auto h-full ${table ? "" : "max-w-3xl"}`}>
+        <main className="min-w-0 flex-1 overflow-y-auto px-4 pt-1 pb-24 lg:px-10">
+          <div
+            className={`mx-auto flex min-h-full flex-col ${table ? "" : "max-w-text"}`}
+          >
             {table ? (
               <TableView
                 path={table}
                 contents={contents}
                 onOpen={(path) => void open(path)}
                 onMove={move}
-                onRemove={() => void remove(table, texts.deleteTable)}
+                onRemove={() => void remove({ kind: "note", id: table })}
               />
             ) : session && noteId ? (
               <NoteView
@@ -629,7 +692,7 @@ export function Workspace({
                 onOpen={(path) => void open(path)}
                 onCreate={createLinked}
                 onMove={move}
-                onRemove={() => void remove(noteId, texts.deleteNote)}
+                onRemove={() => void remove({ kind: "note", id: noteId })}
                 onUpload={
                   sync.status.state === "off" ? () => void upload() : undefined
                 }
@@ -638,7 +701,7 @@ export function Workspace({
               isLoaded && (
                 <EmptyState
                   isNew={contents.notes.length + contents.tables.length === 0}
-                  actions={startActions}
+                  onCreate={createHere}
                 />
               )
             )}
@@ -646,7 +709,6 @@ export function Workspace({
         </main>
       </div>
 
-      {hasHelp && <ShortcutsDialog onClose={() => setHasHelp(false)} />}
       {hasSync && (
         <SyncDialog
           status={sync.status}
@@ -655,23 +717,21 @@ export function Workspace({
           )}
           onEnable={async () => {
             if (!isSignedIn) {
-              await signIn();
-              setNotice("");
+              await onSignIn();
             }
             await sync.enable();
           }}
           onSignIn={async () => {
-            await signIn();
-            setNotice("");
+            await onSignIn();
             await sync.run(false);
           }}
           onDisable={sync.disable}
           onRun={sync.run}
           onOpen={(path) => {
-            setHasSync(false);
+            onOpenDialog(null);
             void open(path);
           }}
-          onClose={() => setHasSync(false)}
+          onClose={() => onOpenDialog(null)}
         />
       )}
       {form && (

@@ -15,7 +15,7 @@
   <key>NSDocumentsFolderUsageDescription</key>
   <string>Dreva works with the notes in the folder that you choose.</string>
   <key>NSDownloadsFolderUsageDescription</key>
-  <string>Dreva works with the notes in the folder that you choose.</string>
+  <string>Dreva works with the notes in the folder that you choose. It also moves its own disk image to the Trash after the installation, if you agree.</string>
   <key>NSNetworkVolumesUsageDescription</key>
   <string>Dreva works with the notes in the folder that you choose.</string>
   <key>NSRemovableVolumesUsageDescription</key>
