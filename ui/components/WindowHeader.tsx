@@ -2,7 +2,7 @@
  * @see https://v2.tauri.app/learn/window-customization/#manual-implementation-of-data-tauri-drag-region
  */
 import type { ReactNode } from "react";
-import { useFullScreen } from "@/lib/use-full-screen";
+import { useFullScreen } from "~/lib/use-full-screen";
 
 /** Header of the window with the name of the app. It moves the window. */
 export function WindowHeader({ children }: { children?: ReactNode }) {

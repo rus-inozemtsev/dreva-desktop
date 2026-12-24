@@ -5,8 +5,8 @@
  */
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { useEffect, useState } from "react";
-import { errorText, locale, texts } from "@/lib/messages";
+import { createStore } from "@/lib/store";
+import { errorText, locale, texts } from "~/lib/messages";
 
 /** End of the title of a note that keeps the local text after a conflict. */
 const CONFLICT = /\(conflict\)( \d+)?$/;
@@ -38,7 +38,7 @@ export function isConflict(title: string): boolean {
 export function describeSync(status: SyncStatus): string {
   switch (status.state) {
     case "off":
-      return texts.sync;
+      return texts.syncTitle;
     case "syncing":
       return texts.syncing;
     case "done":
@@ -88,32 +88,39 @@ export function explainFailure(error: string): string {
   return error === "signedOut" ? texts.signedOutSync : errorText(error);
 }
 
-/** Latest state of the synchronization. A new component starts with it. */
-let latest: SyncStatus = { state: "off", syncedAt: null };
+/** Latest state of the synchronization. */
+export const syncStatus = createStore<SyncStatus>({
+  state: "off",
+  syncedAt: null,
+});
 
-/** Returns the state of the synchronization and the actions that change it. */
-export function useSync() {
-  const [status, setStatus] = useState(latest);
+/**
+ * Follows the state of the synchronization.
+ *
+ * - listens to the changes and loads the current state
+ * - returns a function that stops the work
+ */
+export function watchSync(): () => void {
+  const unlisten = listen<SyncStatus>("sync-changed", ({ payload }) =>
+    syncStatus.set(payload),
+  );
+  void unlisten
+    .then(() => invoke<SyncStatus>("get_sync_status"))
+    .then((next) => syncStatus.set(next));
+  return () => void unlisten.then((stop) => stop());
+}
 
-  useEffect(() => {
-    const update = (next: SyncStatus) => {
-      latest = next;
-      setStatus(next);
-    };
-    const unlisten = listen<SyncStatus>("sync-changed", ({ payload }) =>
-      update(payload),
-    );
-    void unlisten
-      .then(() => invoke<SyncStatus>("get_sync_status"))
-      .then(update);
-    return () => void unlisten.then((stop) => stop());
-  }, []);
+/** Turns on the synchronization of the opened folder. */
+export function enableSync(): Promise<void> {
+  return invoke("enable_sync");
+}
 
-  return {
-    status,
-    enable: () => invoke<void>("enable_sync"),
-    disable: () => invoke<void>("disable_sync"),
-    run: (allowsDeletions: boolean) =>
-      invoke<void>("sync_now", { allowsDeletions }),
-  };
+/** Turns off the synchronization of the opened folder. */
+export function disableSync(): Promise<void> {
+  return invoke("disable_sync");
+}
+
+/** Synchronizes the opened folder now. */
+export function runSync(allowsDeletions: boolean): Promise<void> {
+  return invoke("sync_now", { allowsDeletions });
 }

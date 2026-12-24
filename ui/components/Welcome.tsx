@@ -1,43 +1,29 @@
-import type { ReactNode } from "react";
 import { Tree } from "@/components/Tree";
-import { WindowHeader } from "@/components/WindowHeader";
-import { texts, withKeys } from "@/lib/messages";
-import { describeShortcut, useShortcuts } from "@/lib/shortcuts";
-
-/** Properties of the first page. */
-interface WelcomeProps {
-  /** Global key combination of the quick note. */
-  keys: string;
-  /** Messages under the header. */
-  notices: ReactNode;
-  /** Path of the offered folder. */
-  defaultFolder: string;
-  onChoose: () => void;
-  /** Opens the offered folder. */
-  onContinue: () => void;
-}
+import { listKeys } from "@/lib/shortcuts";
+import { useStore } from "@/lib/store";
+import { useShortcuts } from "@/lib/use-shortcuts";
+import { WindowHeader } from "~/components/WindowHeader";
+import { texts, withKeys } from "~/lib/messages";
+import { chooseFolder, openDefaultFolder } from "~/lib/open-folder";
+import { status as appStatus } from "~/lib/status";
 
 /** Page that asks the user to choose a folder with notes. */
-export function Welcome({
-  keys,
-  notices,
-  defaultFolder,
-  onChoose,
-  onContinue,
-}: WelcomeProps) {
+export function Welcome() {
+  const status = useStore(appStatus);
+  const defaultFolder = status?.defaultFolder;
+  const onChoose = () => void chooseFolder();
+  const onContinue = () => void openDefaultFolder();
   useShortcuts({
-    openFolder: onChoose,
     openDefaultFolder: defaultFolder ? onContinue : undefined,
   });
   return (
     <div className="flex h-screen flex-col">
       <WindowHeader />
-      {notices}
       <main
         data-tauri-drag-region
         className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 p-6 pb-16 text-center"
       >
-        <Tree className="size-24" isAnimated={false} />
+        <Tree className="size-24 text-brand-text" />
         <h1 className="mt-4 text-2xl">{texts.welcome}</h1>
         <p className="max-w-sm text-base text-pretty text-muted">
           {texts.welcomeText}
@@ -50,7 +36,7 @@ export function Welcome({
         >
           {texts.chooseFolder}
           <kbd aria-hidden="true" className="ui-key">
-            {describeShortcut("openFolder")}
+            {listKeys("openFolder")[0]}
           </kbd>
         </button>
         {defaultFolder && (
@@ -63,13 +49,13 @@ export function Welcome({
               {texts.continueIn.replace("{folder}", () => defaultFolder)}
             </span>
             <kbd aria-hidden="true" className="ui-key">
-              {describeShortcut("openDefaultFolder")}
+              {listKeys("openDefaultFolder")[0]}
             </kbd>
           </button>
         )}
-        {keys && (
+        {status?.hasShortcut && (
           <p className="text-xs text-muted">
-            {withKeys(texts.quickNoteHint, keys)}
+            {withKeys(texts.quickNoteHint, status.shortcut)}
           </p>
         )}
       </main>

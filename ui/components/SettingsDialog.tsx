@@ -5,40 +5,20 @@
 import { invoke } from "@tauri-apps/api/core";
 import { type KeyboardEvent, useState } from "react";
 import { Dialog } from "@/components/Dialog";
-import { SyncSection } from "@/components/SyncSection";
-import { errorText, texts } from "@/lib/messages";
-import { describeShortcut } from "@/lib/shortcuts";
-import type { Status } from "@/lib/status";
+import { listKeys } from "@/lib/shortcuts";
+import { useStore } from "@/lib/store";
+import { SyncSection } from "~/components/SyncSection";
+import { errorText, texts } from "~/lib/messages";
+import { checkUpdates, deleteData } from "~/lib/settings-actions";
+import { refreshStatus, status as appStatus } from "~/lib/status";
+import { dialog } from "~/lib/window-stores";
 
 /** Codes of the modifier keys. */
 const MODIFIER_CODE = /^(Control|Alt|Shift|Meta)(Left|Right)$/;
 
-/** Properties of the settings. */
-interface SettingsDialogProps {
-  status: Status;
-  /** Open folder. */
-  root: string | null;
-  /** Loads the state again. */
-  onChange: () => Promise<void>;
-  onToggleAccount: () => Promise<void>;
-  /** Opens the state of the sync. */
-  onSync: () => void;
-  onUpdate: () => void;
-  onDeleteData: () => void;
-  onClose: () => void;
-}
-
 /** Settings: the sync, the global key, the launch at login, the updates and the data. */
-export function SettingsDialog({
-  status,
-  root,
-  onChange,
-  onToggleAccount,
-  onSync,
-  onUpdate,
-  onDeleteData,
-  onClose,
-}: SettingsDialogProps) {
+export function SettingsDialog() {
+  const status = useStore(appStatus);
   const [isRecording, setIsRecording] = useState(false);
   const [error, setError] = useState("");
 
@@ -50,7 +30,7 @@ export function SettingsDialog({
     } catch (cause) {
       setError(errorText(cause));
     }
-    await onChange();
+    await refreshStatus();
   };
 
   /**
@@ -85,6 +65,12 @@ export function SettingsDialog({
     );
   };
 
+  if (!status) {
+    return null;
+  }
+
+  const close = () => dialog.set(null);
+
   return (
     <Dialog
       title={texts.settings}
@@ -92,18 +78,12 @@ export function SettingsDialog({
       focusesTitle
       onClose={() => {
         if (!isRecording) {
-          onClose();
+          close();
         }
       }}
     >
       <div onKeyDownCapture={record} className="ui-settings">
-        <SyncSection
-          status={status}
-          root={root}
-          onChange={onChange}
-          onToggleAccount={onToggleAccount}
-          onDetails={onSync}
-        />
+        <SyncSection status={status} />
         <section>
           <h3>{texts.shortcuts.capture}</h3>
           <div className="flex flex-wrap items-center gap-3">
@@ -144,8 +124,8 @@ export function SettingsDialog({
             <p className="mr-1 text-muted">{status.version}</p>
             <button
               type="button"
-              title={describeShortcut("update")}
-              onClick={onUpdate}
+              title={listKeys("update")[0]}
+              onClick={checkUpdates}
               className="ui-button ui-button-secondary"
             >
               {texts.checkUpdates}
@@ -168,14 +148,14 @@ export function SettingsDialog({
       <div className="ui-dialog-buttons">
         <button
           type="button"
-          onClick={onClose}
+          onClick={close}
           className="ui-button ui-button-secondary"
         >
           {texts.close}
         </button>
         <button
           type="button"
-          onClick={onDeleteData}
+          onClick={() => void deleteData()}
           className="ui-button ui-button-quiet ml-auto text-danger"
         >
           {texts.deleteData}

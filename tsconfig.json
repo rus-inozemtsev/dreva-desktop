@@ -10,7 +10,8 @@
     "types": ["bun"],
     "jsx": "react-jsx",
     "paths": {
-      "@/*": ["./ui/*"]
+      "@/*": ["../dreva/web/*"],
+      "~/*": ["./ui/*"]
     }
   },
   "include": ["scripts", "ui"]

@@ -1,22 +1,23 @@
 import { useState } from "react";
 import { Dialog } from "@/components/Dialog";
-import { errorText, texts } from "@/lib/messages";
+import { useContents } from "@/lib/contents";
+import { useStore } from "@/lib/store";
 import { LINK_BUTTON } from "@/lib/styles";
-import { describeSync, explainFailure, type SyncStatus } from "@/lib/sync";
-import type { NoteSummary } from "@/lib/types";
-
-/** Properties of the dialog about the synchronization. */
-interface SyncDialogProps {
-  status: SyncStatus;
-  /** Notes that keep the local texts after conflicts. */
-  conflicts: NoteSummary[];
-  onEnable: () => Promise<void>;
-  onSignIn: () => Promise<void>;
-  onDisable: () => Promise<void>;
-  onRun: (allowsDeletions: boolean) => Promise<void>;
-  onOpen: (path: string) => void;
-  onClose: () => void;
-}
+import { open } from "@/lib/workspace";
+import { signIn } from "~/lib/account-actions";
+import { errorText, texts } from "~/lib/messages";
+import { status as appStatus } from "~/lib/status";
+import {
+  describeSync,
+  disableSync,
+  enableSync,
+  explainFailure,
+  isConflict,
+  runSync,
+  type SyncStatus,
+  syncStatus,
+} from "~/lib/sync";
+import { dialog } from "~/lib/window-stores";
 
 /** Returns the explanation of the state. */
 function explain(status: SyncStatus): string {
@@ -37,16 +38,9 @@ function explain(status: SyncStatus): string {
 }
 
 /** Dialog that shows the state of the synchronization and turns it on or off. */
-export function SyncDialog({
-  status,
-  conflicts,
-  onEnable,
-  onSignIn,
-  onDisable,
-  onRun,
-  onOpen,
-  onClose,
-}: SyncDialogProps) {
+export function SyncDialog() {
+  const status = useStore(syncStatus);
+  const contents = useContents();
   const [error, setError] = useState("");
   const [isBusy, setIsBusy] = useState(false);
 
@@ -62,22 +56,42 @@ export function SyncDialog({
     setIsBusy(false);
   };
 
+  const conflicts = [...contents.notes, ...contents.tables].filter(
+    ({ title }) => isConflict(title),
+  );
+
+  /** Turns on the synchronization. Signs the user in if it is needed. */
+  const enable = async () => {
+    if (!appStatus.get()?.isSignedIn) {
+      await signIn();
+    }
+    await enableSync();
+  };
+
+  /** Signs the user in and continues the synchronization. */
+  const resume = async () => {
+    await signIn();
+    await runSync(false);
+  };
+
+  const close = () => dialog.set(null);
+
   const report = status.state === "done" ? status.report : null;
   const isSignedOut = status.state === "failed" && status.error === "signedOut";
 
   /** Main action for the state. */
   const [label, action] = report?.deletions
-    ? [texts.syncRestore, onEnable]
+    ? [texts.syncRestore, enable]
     : isSignedOut
-      ? [texts.signIn, onSignIn]
+      ? [texts.signIn, resume]
       : status.state === "off"
-        ? [texts.syncOn, onEnable]
-        : [texts.syncNow, () => onRun(false)];
+        ? [texts.syncOn, enable]
+        : [texts.syncNow, () => runSync(false)];
 
   return (
     <Dialog
       title={status.state === "off" ? texts.syncOff : describeSync(status)}
-      onClose={onClose}
+      onClose={close}
     >
       <p>{explain(status)}</p>
       {status.state !== "off" && conflicts.length > 0 && (
@@ -88,7 +102,10 @@ export function SyncDialog({
               <li key={id}>
                 <button
                   type="button"
-                  onClick={() => onOpen(id)}
+                  onClick={() => {
+                    close();
+                    void open(id);
+                  }}
                   className={`text-left ${LINK_BUTTON}`}
                 >
                   {title}
@@ -126,7 +143,7 @@ export function SyncDialog({
         {report?.deletions && (
           <button
             type="button"
-            onClick={() => void run(() => onRun(true))}
+            onClick={() => void run(() => runSync(true))}
             className="ui-button ui-button-quiet"
           >
             {texts.syncDelete}
@@ -135,7 +152,7 @@ export function SyncDialog({
         {status.state !== "off" && (
           <button
             type="button"
-            onClick={() => void run(onDisable)}
+            onClick={() => void run(disableSync)}
             className="ui-button ui-button-quiet"
           >
             {texts.stopSync}
@@ -143,7 +160,7 @@ export function SyncDialog({
         )}
         <button
           type="button"
-          onClick={onClose}
+          onClick={close}
           className="ui-button ui-button-quiet"
         >
           {texts.close}

@@ -17,7 +17,6 @@
     "@tailwindcss/cli": "4.3.5",
     "@tauri-apps/cli": "^2",
     "@types/bun": "^1.5.0",
-    "@types/mdast": "4.0.4",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "husky": "9.1.7",
@@ -25,20 +24,6 @@
     "typescript": "~6.0.3"
   },
   "dependencies": {
-    "@codemirror/autocomplete": "6.20.4",
-    "@codemirror/commands": "6.11.2",
-    "@codemirror/lang-markdown": "6.5.3",
-    "@codemirror/language": "6.13.1",
-    "@codemirror/state": "6.7.6",
-    "@codemirror/view": "6.44.4",
-    "@lezer/highlight": "1.2.5",
-    "@tauri-apps/api": "2.13.0",
-    "lucide-react": "1.96.0",
-    "mdast-util-find-and-replace": "3.0.5",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "react-markdown": "10.1.0",
-    "remark-gfm": "4.0.1",
-    "yaml": "^2.9.1"
+    "@tauri-apps/api": "2.13.0"
   }
 }

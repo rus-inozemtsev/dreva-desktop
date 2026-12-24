@@ -104,6 +104,8 @@ If the app runs from its disk image, it offers to move itself to `Applications`.
 
 ## Development
 
+The list, the editor, the tables and their dialogs are common with the website. They are built from the folder `web` of the repository [dreva](https://github.com/rus-inozemtsev/dreva), which has to be in the neighboring folder `dreva` with its packages installed. `ui` holds only the parts of the Mac app: the header of the window, the settings, the account, the sync and `ui/lib/folder-files.ts`, which works with the files through the commands of `src-tauri`.
+
 ```bash
 bun install
 bun tauri dev

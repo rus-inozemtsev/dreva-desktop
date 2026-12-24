@@ -3,10 +3,10 @@
  * @see https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage
  */
 import { invoke } from "@tauri-apps/api/core";
-import { errorText, locale, texts, withKeys } from "@/lib/messages";
+import { errorText, locale, texts, withKeys } from "~/lib/messages";
 import { deriveTitle } from "@/lib/paths";
-import { loadStatus } from "@/lib/status";
-import { markInactiveWindow } from "@/lib/window-state";
+import { loadStatus } from "~/lib/status";
+import { markInactiveWindow } from "~/lib/window-state";
 
 /** Key under which the unsaved text is stored. */
 const DRAFT_KEY = "draft";

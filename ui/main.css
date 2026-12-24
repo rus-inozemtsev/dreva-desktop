@@ -1,9 +1,14 @@
 /**
  * @see https://tailwindcss.com/docs/theme
+ * @see https://tailwindcss.com/docs/detecting-classes-in-source-files#explicitly-registering-sources
  * @see https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face
  */
 @import "tailwindcss";
 @import "./plotno.css";
+@import "../../dreva/web/app/notes.css";
+
+@source "../../dreva/web/components";
+@source "../../dreva/web/lib";
 
 @font-face {
   font-family: "Commissioner";
@@ -20,85 +25,5 @@
   h1,
   h2 {
     @apply font-semibold tracking-tight;
-  }
-}
-
-@layer components {
-  .markdown {
-    @apply leading-relaxed wrap-anywhere;
-
-    > * + * {
-      @apply mt-4;
-    }
-
-    h1,
-    h2,
-    h3,
-    h4,
-    h5,
-    h6 {
-      @apply mt-8 font-semibold tracking-tight first:mt-0;
-    }
-
-    h1 {
-      @apply text-2xl;
-    }
-
-    h2 {
-      @apply text-xl;
-    }
-
-    a {
-      @apply border-b border-foreground/30 hover:border-foreground;
-    }
-
-    ul {
-      @apply list-disc pl-6;
-    }
-
-    ol {
-      @apply list-decimal pl-6;
-    }
-
-    .contains-task-list {
-      @apply list-none pl-0;
-    }
-
-    blockquote {
-      @apply border-l-2 border-foreground/30 pl-4 text-muted;
-    }
-
-    code {
-      @apply rounded bg-hover px-1 font-mono text-sm;
-    }
-
-    :is(h1, h2, h3, h4, h5, h6) code {
-      font-size: inherit;
-    }
-
-    pre {
-      @apply overflow-x-auto rounded-panel bg-hover p-4;
-
-      code {
-        @apply p-0;
-      }
-    }
-
-    table {
-      @apply block overflow-x-auto;
-    }
-
-    th,
-    td {
-      @apply border border-line px-3 py-1.5 text-left;
-    }
-
-    hr {
-      @apply border-line;
-    }
-
-    img {
-      @apply max-w-full rounded-control;
-    }
   }
 }

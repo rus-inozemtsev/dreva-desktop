@@ -2,15 +2,21 @@
  * @see https://react.dev/reference/react/useEffectEvent
  */
 import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
-import { errorText, texts } from "@/lib/messages";
-import { describeShortcut, useShortcuts } from "@/lib/shortcuts";
-import type { Status } from "@/lib/status";
+import { useStore } from "@/lib/store";
+import { listKeys } from "@/lib/shortcuts";
+import { useShortcuts } from "@/lib/use-shortcuts";
+import { toggleAccount } from "~/lib/account-actions";
+import { errorText, texts } from "~/lib/messages";
+import { refreshStatus, type Status } from "~/lib/status";
 import {
   describeSync,
   describeTime,
+  disableSync,
   explainFailure,
-  useSync,
-} from "@/lib/sync";
+  runSync,
+  syncStatus,
+} from "~/lib/sync";
+import { dialog, root } from "~/lib/window-stores";
 
 /** Scheme at the start of an address. */
 const SCHEME = /^https?:\/\//;
@@ -21,13 +27,6 @@ const HOME = /^\/Users\/[^/]+/;
 /** Properties of the section about the synchronization. */
 interface SyncSectionProps {
   status: Status;
-  /** Open folder. */
-  root: string | null;
-  /** Loads the state of the app again. */
-  onChange: () => Promise<void>;
-  onToggleAccount: () => Promise<void>;
-  /** Opens the dialog with the conflicts, the skipped files and the deletions. */
-  onDetails: () => void;
 }
 
 /** Name of a value and the value. In a narrow window the value is under its name. */
@@ -41,16 +40,11 @@ function Row({ name, children }: { name: string; children: ReactNode }) {
 }
 
 /** Section of the settings that shows with what the notes are synchronized. */
-export function SyncSection({
-  status,
-  root,
-  onChange,
-  onToggleAccount,
-  onDetails,
-}: SyncSectionProps) {
+export function SyncSection({ status }: SyncSectionProps) {
+  const folder = useStore(root);
+  const sync = useStore(syncStatus);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const { status: sync, run, disable } = useSync();
   const { isSignedIn, profile } = status;
   const isOn = isSignedIn && sync.state !== "off";
   const failure = isOn && sync.state === "failed" ? sync.error : null;
@@ -60,7 +54,7 @@ export function SyncSection({
       (sync.report.deletions !== null || sync.report.skipped.length > 0));
   const name = profile?.name?.trim();
 
-  const refresh = useEffectEvent(() => void onChange());
+  const refresh = useEffectEvent(() => void refreshStatus());
   useEffect(() => refresh(), [sync.state, sync.syncedAt]);
 
   /** Runs an action and shows its error. */
@@ -74,12 +68,12 @@ export function SyncSection({
     setMessage("");
   };
 
-  const toggleAccount = () => {
+  const changeAccount = () => {
     setMessage(isSignedIn ? "" : texts.signingIn);
-    void attempt(onToggleAccount);
+    void attempt(toggleAccount);
   };
 
-  useShortcuts({ account: toggleAccount }, { isInDialog: true });
+  useShortcuts({ account: changeAccount }, { isInDialog: true });
 
   const alert = error || (failure && explainFailure(failure));
 
@@ -105,8 +99,8 @@ export function SyncSection({
               texts.signedIn
             )}
           </Row>
-          {root !== null && (
-            <Row name={texts.folderPath}>{root.replace(HOME, "~")}</Row>
+          {folder !== null && (
+            <Row name={texts.folderPath}>{folder.replace(HOME, "~")}</Row>
           )}
           <Row name={texts.server}>{status.server.replace(SCHEME, "")}</Row>
           {isOn && (
@@ -133,17 +127,17 @@ export function SyncSection({
           <button
             type="button"
             disabled={sync.state === "syncing"}
-            onClick={() => void attempt(() => run(false))}
+            onClick={() => void attempt(() => runSync(false))}
             className="ui-button ui-button-secondary"
           >
             {failure ? texts.retry : texts.syncNow}
           </button>
         )}
-        {isSignedIn && root !== null && (!isOn || hasDetails) && (
+        {isSignedIn && folder !== null && (!isOn || hasDetails) && (
           <button
             type="button"
-            title={describeShortcut("sync")}
-            onClick={onDetails}
+            title={listKeys("sync")[0]}
+            onClick={() => dialog.set("sync")}
             className={
               isOn
                 ? "ui-button ui-button-quiet"
@@ -156,7 +150,7 @@ export function SyncSection({
         {isOn && (
           <button
             type="button"
-            onClick={() => void attempt(disable)}
+            onClick={() => void attempt(disableSync)}
             className="ui-button ui-button-quiet"
           >
             {texts.stopSync}
@@ -164,7 +158,7 @@ export function SyncSection({
         )}
         <button
           type="button"
-          onClick={toggleAccount}
+          onClick={changeAccount}
           className={
             isSignedIn
               ? "ui-button ui-button-quiet"
@@ -172,7 +166,7 @@ export function SyncSection({
           }
         >
           {isSignedIn ? texts.signOut : texts.signIn}
-          <kbd className="ui-key">{describeShortcut("account")}</kbd>
+          <kbd className="ui-key">{listKeys("account")[0]}</kbd>
         </button>
       </div>
     </section>

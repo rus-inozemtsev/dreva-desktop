@@ -2,6 +2,7 @@
  * @see https://v2.tauri.app/develop/calling-rust/
  */
 import { invoke } from "@tauri-apps/api/core";
+import { createStore } from "@/lib/store";
 
 /** State of the app for the settings. */
 export interface Status {
@@ -20,7 +21,17 @@ export interface Status {
   defaultFolder: string | null;
 }
 
+/** Latest loaded state of the app. */
+export const status = createStore<Status | null>(null);
+
 /** Loads the state of the app. */
 export function loadStatus(): Promise<Status> {
   return invoke<Status>("get_status");
+}
+
+/** Loads the state of the app again and returns it. */
+export async function refreshStatus(): Promise<Status> {
+  const next = await loadStatus();
+  status.set(next);
+  return next;
 }
