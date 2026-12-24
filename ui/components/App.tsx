@@ -105,6 +105,16 @@ export function App() {
     }
   };
 
+  /** Opens the folder that the app offers before the first choice. */
+  const openDefaultFolder = async () => {
+    setNotice(null);
+    try {
+      setRoot(await invoke<string>("open_default_folder"));
+    } catch (cause) {
+      showError(cause);
+    }
+  };
+
   /** Signs the user in through the browser. */
   const signIn = async () => {
     await invoke("sign_in");
@@ -279,7 +289,9 @@ export function App() {
         <Welcome
           keys={status?.hasShortcut ? status.shortcut : ""}
           notices={notices}
+          defaultFolder={status?.defaultFolder ?? ""}
           onChoose={() => void chooseFolder()}
+          onContinue={() => void openDefaultFolder()}
         />
       ) : (
         <Workspace

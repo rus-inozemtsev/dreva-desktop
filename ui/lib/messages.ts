@@ -37,6 +37,7 @@ interface Messages {
   cancel: string;
   changedElsewhere: string;
   chooseFolder: string;
+  continueIn: string;
   close: string;
   deleteFolder: string;
   denied: string;
@@ -212,6 +213,7 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     changedElsewhere:
       "Another app changed this file. Your text is not saved yet.",
     chooseFolder: "Choose a folder",
+    continueIn: "or continue in {folder}",
     close: "Close",
     deleteFolder: "Delete the folder with everything in it?",
     denied:
@@ -276,6 +278,7 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
       newFolder: "New folder",
       newNote: "New note",
       openFolder: "Open another folder",
+      openDefaultFolder: "Continue in the offered folder on the first screen",
       remove: "Delete the open note",
       removeFolder: "Delete the selected folder",
       rename: "Rename the note",
@@ -439,6 +442,7 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     changedElsewhere:
       "Іншая праграма змяніла гэты файл. Ваш тэкст яшчэ не захаваны.",
     chooseFolder: "Выбраць папку",
+    continueIn: "або працягнуць у {folder}",
     close: "Закрыць",
     deleteFolder: "Выдаліць папку з усім змесцівам?",
     denied:
@@ -504,6 +508,7 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
       newFolder: "Новая папка",
       newNote: "Новая нататка",
       openFolder: "Адкрыць іншую папку",
+      openDefaultFolder: "Працягнуць у прапанаванай папцы на першым экране",
       remove: "Выдаліць адкрытую нататку",
       removeFolder: "Выдаліць выбраную папку",
       rename: "Змяніць назву",
@@ -666,6 +671,7 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
     changedElsewhere:
       "Другая программа изменила этот файл. Ваш текст ещё не сохранён.",
     chooseFolder: "Выбрать папку",
+    continueIn: "или продолжить в {folder}",
     close: "Закрыть",
     deleteFolder: "Удалить папку со всем содержимым?",
     denied:
@@ -731,6 +737,7 @@ const MESSAGES: Record<"en" | "be" | "ru", Messages> = {
       newFolder: "Новая папка",
       newNote: "Новая заметка",
       openFolder: "Открыть другую папку",
+      openDefaultFolder: "Продолжить в предложенной папке на первом экране",
       remove: "Удалить открытую заметку",
       removeFolder: "Удалить выбранную папку",
       rename: "Изменить название",

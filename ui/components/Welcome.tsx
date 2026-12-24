@@ -11,12 +11,25 @@ interface WelcomeProps {
   keys: string;
   /** Messages under the header. */
   notices: ReactNode;
+  /** Path of the offered folder. */
+  defaultFolder: string;
   onChoose: () => void;
+  /** Opens the offered folder. */
+  onContinue: () => void;
 }
 
 /** Page that asks the user to choose a folder with notes. */
-export function Welcome({ keys, notices, onChoose }: WelcomeProps) {
-  useShortcuts({ openFolder: onChoose });
+export function Welcome({
+  keys,
+  notices,
+  defaultFolder,
+  onChoose,
+  onContinue,
+}: WelcomeProps) {
+  useShortcuts({
+    openFolder: onChoose,
+    openDefaultFolder: defaultFolder ? onContinue : undefined,
+  });
   return (
     <div className="flex h-screen flex-col">
       <WindowHeader />
@@ -44,6 +57,23 @@ export function Welcome({ keys, notices, onChoose }: WelcomeProps) {
             {describeShortcut("openFolder")}
           </kbd>
         </button>
+        {defaultFolder && (
+          <button
+            type="button"
+            onClick={onContinue}
+            className="group inline-flex max-w-full items-baseline gap-2 rounded-sm text-sm outline-none focus-visible:ring-3 focus-visible:ring-foreground/30"
+          >
+            <span className="min-w-0 border-b border-foreground/25 break-words group-hover:border-foreground">
+              {texts.continueIn.replace("{folder}", () => defaultFolder)}
+            </span>
+            <kbd
+              aria-hidden="true"
+              className="font-sans text-xs font-normal text-muted"
+            >
+              {describeShortcut("openDefaultFolder")}
+            </kbd>
+          </button>
+        )}
         {keys && (
           <p className="text-xs text-muted">
             {withKeys(texts.quickNoteHint, keys)}

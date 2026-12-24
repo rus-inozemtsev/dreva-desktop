@@ -56,6 +56,9 @@ use crate::{
     vault::{Contents, Found, Note, Vault},
 };
 
+/// Name of the folder that the app offers inside the documents of the user.
+const DEFAULT_FOLDER: &str = "Dreva";
+
 /// Label of the window with all notes.
 const MAIN_WINDOW: &str = "main";
 
@@ -89,6 +92,8 @@ struct Status {
     has_shortcut: bool,
     is_launched_at_login: bool,
     version: String,
+    /// Path of the offered folder for the user, relative to the home folder.
+    default_folder: Option<String>,
 }
 
 /// Opened folder with the watcher of its files.
@@ -263,7 +268,24 @@ fn toggle_capture(app: &AppHandle) {
     }
 }
 
-/// Returns the state of the account and of the shortcut.
+/// Returns the full path of the folder that the app offers before the first choice.
+fn default_folder(app: &AppHandle) -> Result<PathBuf, AppError> {
+    let documents = app.path().document_dir().map_err(AppError::other)?;
+    Ok(documents
+        .canonicalize()
+        .unwrap_or(documents)
+        .join(DEFAULT_FOLDER))
+}
+
+/// Returns a path relative to the home folder. A path outside of it stays full.
+fn shorten_path(path: &Path, home: Option<&Path>) -> String {
+    home.and_then(|home| path.strip_prefix(home).ok())
+        .unwrap_or(path)
+        .display()
+        .to_string()
+}
+
+/// Returns the state of the account, of the shortcut and of the offered folder.
 #[tauri::command]
 async fn get_status(app: AppHandle) -> Result<Status, AppError> {
     run(move || {
@@ -275,6 +297,9 @@ async fn get_status(app: AppHandle) -> Result<Status, AppError> {
             has_shortcut: shortcut::is_registered(&app),
             is_launched_at_login: app.autolaunch().is_enabled().unwrap_or(false),
             version: app.package_info().version.to_string(),
+            default_folder: default_folder(&app)
+                .ok()
+                .map(|folder| shorten_path(&folder, app.path().home_dir().ok().as_deref())),
         })
     })
     .await
@@ -383,13 +408,26 @@ async fn choose_folder(window: WebviewWindow) -> Result<Option<PathBuf>, AppErro
     .await
 }
 
+/// Opens a folder, stores its path in the settings and returns it.
+fn open_and_remember(app: &AppHandle, path: &Path) -> Result<PathBuf, AppError> {
+    let root = open_vault(app, path)?;
+    settings::change(app, |settings| settings.folder = Some(root.clone()))?;
+    Ok(root)
+}
+
 /// Opens a folder and remembers it for the next start.
 #[tauri::command]
 async fn open_folder(app: AppHandle, path: PathBuf) -> Result<PathBuf, AppError> {
+    run(move || open_and_remember(&app, &path)).await
+}
+
+/// Opens the offered folder and remembers it for the next start. Creates the folder if it does not exist.
+#[tauri::command]
+async fn open_default_folder(app: AppHandle) -> Result<PathBuf, AppError> {
     run(move || {
-        let root = open_vault(&app, &path)?;
-        settings::change(&app, |settings| settings.folder = Some(root.clone()))?;
-        Ok(root)
+        let path = default_folder(&app)?;
+        fs::create_dir_all(&path)?;
+        open_and_remember(&app, &path)
     })
     .await
 }
@@ -697,6 +735,7 @@ fn main() {
             restore_folder,
             choose_folder,
             open_folder,
+            open_default_folder,
             list_folder,
             read_note,
             write_note,
@@ -762,4 +801,21 @@ fn main() {
                 show_main(app);
             }
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shortens_a_path_in_the_home_folder() {
+        let home = Some(Path::new("/Users/me"));
+        let shorten = |path: &str| shorten_path(Path::new(path), home);
+        assert_eq!(shorten("/Users/me/Documents/Dreva"), "Documents/Dreva");
+        assert_eq!(
+            shorten("/Volumes/Work/Papers/Dreva"),
+            "/Volumes/Work/Papers/Dreva"
+        );
+        assert_eq!(shorten_path(Path::new("/a/Dreva"), None), "/a/Dreva");
+    }
 }

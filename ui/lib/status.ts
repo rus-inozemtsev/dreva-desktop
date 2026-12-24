@@ -16,6 +16,8 @@ export interface Status {
   hasShortcut: boolean;
   isLaunchedAtLogin: boolean;
   version: string;
+  /** Path of the folder that the app offers before the first choice. */
+  defaultFolder: string | null;
 }
 
 /** Loads the state of the app. */

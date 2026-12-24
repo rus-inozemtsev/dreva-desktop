@@ -1,6 +1,6 @@
 # Dreva for Mac
 
-A notes app that works with a folder of Markdown files. Open any folder, for example an Obsidian vault: the app needs neither the internet nor an account. It is built with [Tauri](https://v2.tauri.app).
+A notes app that works with a folder of Markdown files. Open any folder, for example an Obsidian vault, or continue in `Documents/Dreva`, which the app creates if it is needed: the app needs neither the internet nor an account. It is built with [Tauri](https://v2.tauri.app).
 
 ## Files
 
@@ -22,6 +22,7 @@ A notes app that works with a folder of Markdown files. Open any folder, for exa
 | `⌘⌫` `⌫`        | Deletes the selected note or folder                             |
 | `⌘Z`            | Brings the deleted item back within 10 seconds                  |
 | `⌘O`            | Opens a folder                                                  |
+| `⌘D`            | Continues in `Documents/Dreva` on the first screen              |
 | `⌃⌥R`           | Renames the note                                                |
 | `⌃⌥M`           | Moves the note to a folder                                      |
 | `⌃⌥⌫`           | Deletes the open note                                           |

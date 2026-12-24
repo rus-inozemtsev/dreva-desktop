@@ -81,6 +81,9 @@ export const SHORTCUTS = {
   openFolder: {
     combinations: [{ code: "KeyO", key: "O", modifiers: "command" }],
   },
+  openDefaultFolder: {
+    combinations: [{ code: "KeyD", key: "D", modifiers: "command" }],
+  },
   newFolder: {
     combinations: [
       { code: "KeyF", key: "F", modifiers: "none" },

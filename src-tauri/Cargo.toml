@@ -1,6 +1,6 @@
 [package]
 name = "dreva"
-version = "0.5.3"
+version = "0.5.4"
 description = "Markdown notes in a folder on the Mac"
 edition = "2024"
 license = "LicenseRef-PolyForm-Strict-1.0.0"
