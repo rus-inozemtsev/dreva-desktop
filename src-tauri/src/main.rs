@@ -47,11 +47,12 @@ use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_window_state::StateFlags;
 
 use crate::{
+    account::Profile,
     config::DREVA_URL,
     error::AppError,
     index::{Index, KnownProperty, Query, Rows},
     messages::TEXTS,
-    sync::runner::{Signal, Status as SyncStatus, Syncer},
+    sync::runner::{Signal, State as SyncState, Syncer},
     vault::{Contents, Found, Note, Vault},
 };
 
@@ -78,6 +79,10 @@ const CHANGED_EVENT: &str = "folder-changed";
 #[serde(rename_all = "camelCase")]
 struct Status {
     is_signed_in: bool,
+    /// Name and email of the signed-in user.
+    profile: Option<Profile>,
+    /// Address of the service.
+    server: &'static str,
     /// Symbols of the global shortcut.
     shortcut: String,
     /// False if another app uses the global shortcut.
@@ -146,6 +151,7 @@ fn open_url(url: &str) -> Result<(), AppError> {
 /// - allows the windows to show pictures from the folder
 /// - watches the files and reports their changes to the windows
 /// - replaces the folder that was open before
+/// - starts the synchronization
 /// - returns the path of the folder
 fn open_vault(app: &AppHandle, path: &Path) -> Result<PathBuf, AppError> {
     let vault = Vault::open(path)?;
@@ -167,6 +173,7 @@ fn open_vault(app: &AppHandle, path: &Path) -> Result<PathBuf, AppError> {
         vault: Arc::new(vault),
         _watcher: watcher,
     });
+    app.state::<Syncer>().send(Signal::Run);
     Ok(root)
 }
 
@@ -262,6 +269,8 @@ async fn get_status(app: AppHandle) -> Result<Status, AppError> {
     run(move || {
         Ok(Status {
             is_signed_in: account::is_signed_in(),
+            profile: settings::load(&app).profile,
+            server: DREVA_URL,
             shortcut: shortcut::current_label(&app),
             has_shortcut: shortcut::is_registered(&app),
             is_launched_at_login: app.autolaunch().is_enabled().unwrap_or(false),
@@ -374,7 +383,6 @@ async fn open_folder(app: AppHandle, path: PathBuf) -> Result<PathBuf, AppError>
     run(move || {
         let root = open_vault(&app, &path)?;
         settings::change(&app, |settings| settings.folder = Some(root.clone()))?;
-        app.state::<Syncer>().send(Signal::Run);
         Ok(root)
     })
     .await
@@ -558,26 +566,40 @@ async fn upload_note(title: String, content: String) -> Result<(), AppError> {
     run(move || notes::create(&title, &content)).await
 }
 
-/// Signs the user in through the browser and returns the focus to the window.
+/// Signs the user in through the browser.
+///
+/// - saves the name and the email
+/// - starts the synchronization
+/// - returns the focus to the window
 #[tauri::command]
 async fn sign_in(window: WebviewWindow) -> Result<(), AppError> {
     run(move || {
         account::sign_in(open_url)?;
+        let app = window.app_handle();
+        sync::runner::save_profile(app);
+        app.state::<Syncer>().send(Signal::Run);
         show_window(&window).map_err(AppError::other)
     })
     .await
 }
 
-/// Signs the user out.
+/// Signs the user out and forgets the name, the email and the time of the synchronization.
 #[tauri::command]
-async fn sign_out() -> Result<(), AppError> {
-    run(account::sign_out).await
+async fn sign_out(app: AppHandle) -> Result<(), AppError> {
+    run(move || {
+        let result = account::sign_out();
+        if !account::is_signed_in() {
+            sync::runner::forget_account(&app)?;
+        }
+        result
+    })
+    .await
 }
 
 /// Returns the state of the synchronization.
 #[tauri::command]
-fn get_sync_status(syncer: State<'_, Syncer>) -> SyncStatus {
-    syncer.status()
+fn get_sync_status(syncer: State<'_, Syncer>) -> SyncState {
+    syncer.state()
 }
 
 /// Starts to synchronize the open folder with the account. Joins their notes and deletes nothing.

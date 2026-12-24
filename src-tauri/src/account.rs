@@ -1,6 +1,7 @@
 //! @see https://www.rfc-editor.org/rfc/rfc7636
 //! @see https://www.rfc-editor.org/rfc/rfc8707
 //! @see https://better-auth.com/docs/plugins/oauth-provider
+//! @see https://openid.net/specs/openid-connect-core-1_0.html#UserInfo
 
 use std::{
     sync::{
@@ -11,7 +12,7 @@ use std::{
 };
 
 use base64::{Engine, prelude::BASE64_URL_SAFE_NO_PAD};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use url::Url;
 
@@ -47,6 +48,13 @@ struct Tokens {
     access_token: String,
     refresh_token: String,
     expires_in: u64,
+}
+
+/// Name and email of the user.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Profile {
+    pub name: Option<String>,
+    pub email: String,
 }
 
 /// Locks the current access token.
@@ -117,6 +125,19 @@ pub fn access_token() -> Result<String, AppError> {
 /// Marks the current access token as expired.
 pub fn expire_access_token() {
     *lock_access() = None;
+}
+
+/// Requests the name and the email of the signed-in user.
+pub fn request_profile() -> Result<Profile, AppError> {
+    let mut answer = CLIENT
+        .get(format!("{AUTH_URL}/oauth2/userinfo"))
+        .header("Authorization", format!("Bearer {}", access_token()?))
+        .call()
+        .map_err(convert_error)?;
+    match answer.status().as_u16() {
+        200 => answer.body_mut().read_json().map_err(convert_error),
+        status => Err(AppError::Failed(format!("profile status {status}"))),
+    }
 }
 
 /// Returns true if the app has a refresh token.

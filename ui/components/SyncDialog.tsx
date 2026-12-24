@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Dialog } from "@/components/Dialog";
 import { errorText, texts } from "@/lib/messages";
 import { ACTION_BUTTON, TOOL_BUTTON } from "@/lib/styles";
-import { describeSync, type SyncStatus } from "@/lib/sync";
+import { describeSync, explainFailure, type SyncStatus } from "@/lib/sync";
 import type { NoteSummary } from "@/lib/types";
 
 /** Properties of the dialog about the synchronization. */
@@ -32,9 +32,7 @@ function explain(status: SyncStatus): string {
         : texts.syncDone;
     }
     case "failed":
-      return status.error === "signedOut"
-        ? texts.signedOutSync
-        : errorText(status.error);
+      return explainFailure(status.error);
   }
 }
 

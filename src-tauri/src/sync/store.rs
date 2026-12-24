@@ -14,6 +14,7 @@ use crate::error::AppError;
 /// Tables of the database.
 const SCHEMA: &str = "
     create table if not exists account (user_id text not null);
+    create table if not exists latest (synced_at integer not null);
     create table if not exists records (
         id text primary key,
         path text not null,
@@ -99,7 +100,30 @@ impl Store {
         let transaction = self.connection.transaction()?;
         transaction.execute("delete from records", [])?;
         transaction.execute("delete from account", [])?;
+        transaction.execute("delete from latest", [])?;
         transaction.execute("insert into account values (?1)", [user])?;
+        transaction.commit()?;
+        Ok(())
+    }
+
+    /// Returns the time of the latest successful synchronization in milliseconds.
+    pub fn synced_at(&self) -> Result<Option<i64>, AppError> {
+        Ok(self
+            .connection
+            .query_row("select synced_at from latest", [], |row| row.get(0))
+            .optional()?)
+    }
+
+    /// Replaces the time of the latest successful synchronization.
+    ///
+    /// - deletes the previous time
+    /// - saves the new one if it is given
+    pub fn save_synced_at(&mut self, time: Option<i64>) -> Result<(), AppError> {
+        let transaction = self.connection.transaction()?;
+        transaction.execute("delete from latest", [])?;
+        if let Some(time) = time {
+            transaction.execute("insert into latest values (?1)", [time])?;
+        }
         transaction.commit()?;
         Ok(())
     }
@@ -179,5 +203,21 @@ impl Store {
     /// Returns the key of a file in the known hashes.
     pub fn hash_key(path: &str, modified: SystemTime, size: u64) -> (String, i64, i64) {
         (path.to_string(), to_number(modified), size as i64)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Store;
+
+    #[test]
+    fn keeps_the_time_until_a_reset() {
+        let mut store = Store::in_memory();
+        assert_eq!(store.synced_at().unwrap(), None);
+        store.save_synced_at(Some(1)).unwrap();
+        store.save_synced_at(Some(2)).unwrap();
+        assert_eq!(store.synced_at().unwrap(), Some(2));
+        store.reset("ann").unwrap();
+        assert_eq!(store.synced_at().unwrap(), None);
     }
 }

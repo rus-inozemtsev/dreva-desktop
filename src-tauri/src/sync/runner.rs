@@ -8,7 +8,7 @@ use std::{
         mpsc::{self, RecvTimeoutError, Sender},
     },
     thread,
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 use serde::Serialize;
@@ -20,7 +20,7 @@ use super::{
     store::Store,
 };
 use crate::{
-    CurrentVault,
+    CurrentVault, account,
     error::AppError,
     settings,
     vault::{Vault, hash},
@@ -55,7 +55,7 @@ pub enum Status {
     /// The open folder is not synchronized.
     #[default]
     Off,
-    /// The synchronization is running for the first time after the start.
+    /// The synchronization is running after an error or at the request of the user.
     Syncing,
     /// The latest synchronization has finished.
     Done { report: Report },
@@ -63,10 +63,50 @@ pub enum Status {
     Failed { error: AppError },
 }
 
+/// State of the synchronization with the time of its latest success.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct State {
+    #[serde(flatten)]
+    status: Status,
+    /// Time of the latest successful synchronization in milliseconds.
+    synced_at: Option<i64>,
+}
+
 /// Synchronization in the background.
 pub struct Syncer {
     sender: Sender<Signal>,
-    status: Mutex<Status>,
+    state: Mutex<State>,
+}
+
+/// Returns the current time in milliseconds.
+fn now() -> Option<i64> {
+    let time = SystemTime::now().duration_since(UNIX_EPOCH).ok()?;
+    i64::try_from(time.as_millis()).ok()
+}
+
+/// Requests and saves the name and the email of the signed-in user.
+///
+/// - logs a failure
+/// - replaces the previous name and email, or deletes them after a failure
+pub fn save_profile(app: &AppHandle) {
+    let profile = account::request_profile()
+        .inspect_err(|error| eprintln!("Failed to load the profile: {error:?}"))
+        .ok();
+    if let Err(error) = settings::change(app, |settings| settings.profile = profile) {
+        eprintln!("Failed to save the profile: {error:?}");
+    }
+}
+
+/// Deletes the name, the email and the time of the latest synchronization from this computer.
+pub fn forget_account(app: &AppHandle) -> Result<(), AppError> {
+    settings::change(app, |settings| settings.profile = None)?;
+    if let Some(root) = settings::load(app).synced_folder {
+        Store::open(&store_path(app, &root)?)?.save_synced_at(None)?;
+    }
+    app.state::<Syncer>()
+        .change(app, |state| state.synced_at = None);
+    Ok(())
 }
 
 /// Returns the folder with the states of the synchronization.
@@ -82,9 +122,15 @@ fn store_path(app: &AppHandle, root: &Path) -> Result<PathBuf, AppError> {
 }
 
 /// Synchronizes the open folder. Returns nothing if the synchronization of the folder is off.
+///
+/// - reports the start at the request of the user or after an error
+/// - synchronizes the notes
+/// - saves the time if no deletions wait for a confirmation
+/// - requests the name and the email of the user if they are not known
 fn synchronize(
     app: &AppHandle,
     service: &Service,
+    is_requested: bool,
     allows_deletions: bool,
 ) -> Result<Option<Report>, AppError> {
     let Ok(vault) = app.state::<CurrentVault>().get() else {
@@ -94,18 +140,30 @@ fn synchronize(
         return Ok(None);
     }
     let syncer = app.state::<Syncer>();
-    if !matches!(syncer.status(), Status::Done { .. }) {
-        syncer.set_status(app, Status::Syncing);
-    }
     let mut store = Store::open(&store_path(app, &vault.root)?)?;
-    Engine {
+    let synced_at = store.synced_at()?;
+    syncer.change(app, |state| {
+        state.synced_at = synced_at;
+        if is_requested || !matches!(state.status, Status::Done { .. }) {
+            state.status = Status::Syncing;
+        }
+    });
+    let report = Engine {
         vault: &vault,
         store: &mut store,
         remote: service,
         discard: &Vault::trash,
     }
-    .run(allows_deletions)
-    .map(Some)
+    .run(allows_deletions)?;
+    if report.deletions.is_none() {
+        let time = now();
+        store.save_synced_at(time)?;
+        syncer.change(app, |state| state.synced_at = time);
+    }
+    if settings::load(app).profile.is_none() {
+        save_profile(app);
+    }
+    Ok(Some(report))
 }
 
 /// Starts to synchronize the open folder with the account of the user.
@@ -138,16 +196,18 @@ impl Syncer {
             let mut interval = INTERVAL;
             let mut allows_deletions = false;
             loop {
+                let mut is_requested = true;
                 match receiver.recv_timeout(next.saturating_duration_since(Instant::now())) {
                     Ok(Signal::Changed) => {
                         next = next.min(Instant::now() + CHANGE_DELAY);
                         continue;
                     }
                     Ok(Signal::Allow) => allows_deletions = true,
-                    Ok(Signal::Run) | Err(RecvTimeoutError::Timeout) => {}
+                    Ok(Signal::Run) => {}
+                    Err(RecvTimeoutError::Timeout) => is_requested = false,
                     Err(RecvTimeoutError::Disconnected) => return,
                 }
-                let status = match synchronize(&app, &service, allows_deletions) {
+                let status = match synchronize(&app, &service, is_requested, allows_deletions) {
                     Ok(Some(report)) => {
                         interval = INTERVAL;
                         Status::Done { report }
@@ -161,12 +221,13 @@ impl Syncer {
                 };
                 allows_deletions = false;
                 next = Instant::now() + interval;
-                app.state::<Self>().set_status(&app, status);
+                app.state::<Self>()
+                    .change(&app, |state| state.status = status);
             }
         });
         Self {
             sender,
-            status: Mutex::default(),
+            state: Mutex::default(),
         }
     }
 
@@ -176,21 +237,22 @@ impl Syncer {
     }
 
     /// Returns the current state.
-    pub fn status(&self) -> Status {
-        self.status
+    pub fn state(&self) -> State {
+        self.state
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .clone()
     }
 
-    /// Saves a new state and reports it to the windows.
-    fn set_status(&self, app: &AppHandle, status: Status) {
-        let mut current = self.status.lock().unwrap_or_else(PoisonError::into_inner);
-        if *current != status {
-            *current = status.clone();
-            if let Err(error) = app.emit(SYNC_EVENT, status) {
-                eprintln!("Failed to report the synchronization: {error}");
-            }
+    /// Changes the state and reports it to the windows.
+    fn change(&self, app: &AppHandle, change: impl FnOnce(&mut State)) {
+        let mut current = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        let previous = current.clone();
+        change(&mut current);
+        if *current != previous
+            && let Err(error) = app.emit(SYNC_EVENT, current.clone())
+        {
+            eprintln!("Failed to report the synchronization: {error}");
         }
     }
 }

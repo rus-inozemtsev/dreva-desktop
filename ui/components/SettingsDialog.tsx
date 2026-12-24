@@ -5,11 +5,11 @@
 import { invoke } from "@tauri-apps/api/core";
 import { type KeyboardEvent, useState } from "react";
 import { Dialog } from "@/components/Dialog";
+import { SyncSection } from "@/components/SyncSection";
 import { errorText, texts } from "@/lib/messages";
 import { describeShortcut } from "@/lib/shortcuts";
 import type { Status } from "@/lib/status";
 import { ACTION_BUTTON, KEY, OUTLINE_BUTTON, TOOL_BUTTON } from "@/lib/styles";
-import { describeSync, useSync } from "@/lib/sync";
 
 /** Codes of the modifier keys. */
 const MODIFIER_CODE = /^(Control|Alt|Shift|Meta)(Left|Right)$/;
@@ -17,21 +17,24 @@ const MODIFIER_CODE = /^(Control|Alt|Shift|Meta)(Left|Right)$/;
 /** Properties of the settings. */
 interface SettingsDialogProps {
   status: Status;
+  /** Open folder. */
+  root: string | null;
   /** Number of a new version of the app. */
   newVersion: string | null;
   /** Loads the state again. */
   onChange: () => Promise<void>;
   onToggleAccount: () => Promise<void>;
-  /** Opens the state of the sync. Without an open folder it is not set. */
-  onSync?: () => void;
+  /** Opens the state of the sync. */
+  onSync: () => void;
   onUpdate: () => void;
   onDeleteData: () => void;
   onClose: () => void;
 }
 
-/** Settings: the global key, the launch at login, the account, the sync, the updates and the data. */
+/** Settings: the sync, the global key, the launch at login, the updates and the data. */
 export function SettingsDialog({
   status,
+  root,
   newVersion,
   onChange,
   onToggleAccount,
@@ -41,9 +44,7 @@ export function SettingsDialog({
   onClose,
 }: SettingsDialogProps) {
   const [isRecording, setIsRecording] = useState(false);
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const sync = useSync();
 
   /** Runs a change, shows its error and loads the state again. */
   const change = async (run: () => Promise<unknown>) => {
@@ -53,7 +54,6 @@ export function SettingsDialog({
     } catch (cause) {
       setError(errorText(cause));
     }
-    setMessage("");
     await onChange();
   };
 
@@ -99,9 +99,16 @@ export function SettingsDialog({
         }
       }}
     >
+      <SyncSection
+        status={status}
+        root={root}
+        onChange={onChange}
+        onToggleAccount={onToggleAccount}
+        onDetails={onSync}
+      />
       <div
         onKeyDownCapture={record}
-        className="my-4 divide-y divide-line border-y border-line *:flex *:min-h-14 *:items-center *:gap-3 *:py-2"
+        className="mb-4 divide-y divide-line border-y border-line *:flex *:min-h-14 *:items-center *:gap-3 *:py-2"
       >
         <section>
           <h3 className="flex-1">{texts.shortcuts.capture}</h3>
@@ -131,46 +138,6 @@ export function SettingsDialog({
             }}
           />
         </label>
-        <section>
-          <div className="flex-1">
-            <h3>{texts.account}</h3>
-            <p className="text-xs text-muted">
-              {message ||
-                (status.isSignedIn ? texts.signedIn : texts.accountHint)}
-            </p>
-          </div>
-          <button
-            type="button"
-            title={describeShortcut("account")}
-            onClick={() => {
-              setMessage(status.isSignedIn ? "" : texts.signingIn);
-              void change(onToggleAccount);
-            }}
-            className={OUTLINE_BUTTON}
-          >
-            {status.isSignedIn ? texts.signOut : texts.signIn}
-          </button>
-        </section>
-        {onSync && (
-          <section>
-            <div className="flex-1">
-              <h3>{texts.folderSync}</h3>
-              <p className="text-xs text-muted">
-                {sync.status.state === "off"
-                  ? texts.syncOff
-                  : describeSync(sync.status)}
-              </p>
-            </div>
-            <button
-              type="button"
-              title={describeShortcut("sync")}
-              onClick={onSync}
-              className={OUTLINE_BUTTON}
-            >
-              {texts.configure}
-            </button>
-          </section>
-        )}
         <section>
           <div className="flex-1">
             <h3>

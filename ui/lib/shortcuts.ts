@@ -194,17 +194,19 @@ function matches(event: KeyboardEvent, shortcut: Shortcut): boolean {
  * Runs actions on their key combinations while the component is in the window.
  *
  * - finds the action of the pressed combination
- * - does nothing while a dialog is open, a word is being composed or the key is held
+ * - does nothing while a dialog is open, unless the actions belong to the dialog
+ * - does nothing while a word is being composed or the key is held
  * - keeps a handled event from the editor and the menu
  */
 export function useShortcuts(
   actions: Partial<Record<ShortcutName, Action>>,
+  { isInDialog = false } = {},
 ): void {
   const press = useEffectEvent((event: KeyboardEvent) => {
     if (
       event.repeat ||
       event.isComposing ||
-      document.querySelector("dialog[open]")
+      (!isInDialog && document.querySelector("dialog[open]"))
     ) {
       return;
     }

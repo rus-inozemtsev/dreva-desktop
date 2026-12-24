@@ -9,7 +9,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
-use crate::error::AppError;
+use crate::{account::Profile, error::AppError};
 
 /// Name of the file with the settings.
 const FILE_NAME: &str = "settings.json";
@@ -22,6 +22,8 @@ pub struct Settings {
     pub folder: Option<PathBuf>,
     /// Folder that is synchronized with the account.
     pub synced_folder: Option<PathBuf>,
+    /// Name and email of the signed-in user.
+    pub profile: Option<Profile>,
     /// Global shortcut that the user has chosen.
     pub shortcut: Option<String>,
 }

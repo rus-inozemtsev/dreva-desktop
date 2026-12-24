@@ -83,9 +83,11 @@ The state of the sync is an SQLite database in `~/Library/Application Support/by
 
 ## Settings
 
-The settings (`⌘,`) hold the combination of the quick note, the launch at login, the account, the sync, the version and the deletion of the data. At the launch at login the window stays hidden, and the app is in the menu bar.
+The settings (`⌘,`) hold the sync, the combination of the quick note, the launch at login, the version and the deletion of the data. At the launch at login the window stays hidden, and the app is in the menu bar.
 
 The deletion of the data signs you out and removes the settings, the index and the state of the sync from the Mac. The notes stay in their folder.
+
+The sync section shows the name and the email of the account, the folder, the address of the server and the time of the last successful sync. They are kept on the Mac, so they are visible without a connection, and are deleted when you sign out.
 
 ## Installation
 

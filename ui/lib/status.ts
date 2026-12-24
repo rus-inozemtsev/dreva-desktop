@@ -6,6 +6,10 @@ import { invoke } from "@tauri-apps/api/core";
 /** State of the app for the settings. */
 export interface Status {
   isSignedIn: boolean;
+  /** Name and email of the signed-in user. */
+  profile: { name: string | null; email: string } | null;
+  /** Address of the service. */
+  server: string;
   /** Global key combination of the quick note. */
   shortcut: string;
   /** False if another app uses the global key combination. */

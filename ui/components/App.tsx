@@ -303,10 +303,11 @@ export function App() {
       {dialog === "settings" && status && (
         <SettingsDialog
           status={status}
+          root={root}
           newVersion={newVersion}
           onChange={async () => void (await refreshStatus())}
           onToggleAccount={toggleAccount}
-          onSync={root === null ? undefined : () => setDialog("sync")}
+          onSync={() => setDialog("sync")}
           onUpdate={() => void update()}
           onDeleteData={() => void deleteData()}
           onClose={() => setDialog(null)}
