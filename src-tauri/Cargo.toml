@@ -3,7 +3,7 @@ name = "dreva"
 version = "0.5.3"
 description = "Markdown notes in a folder on the Mac"
 edition = "2024"
-license = "Apache-2.0"
+license = "LicenseRef-PolyForm-Strict-1.0.0"
 
 [[bin]]
 name = "Dreva"
