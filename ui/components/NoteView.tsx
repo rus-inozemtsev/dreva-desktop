@@ -329,7 +329,7 @@ export function NoteView({
                 <button
                   type="button"
                   onClick={() => onOpen(source)}
-                  className="text-left text-danger outline-none hover:underline focus-visible:underline"
+                  className={`text-left ${LINK_BUTTON}`}
                 >
                   {titleOf(source)}
                 </button>

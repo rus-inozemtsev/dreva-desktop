@@ -38,7 +38,13 @@ const HIGHLIGHT = HighlightStyle.define([
     fontFamily: "ui-monospace, monospace",
     fontSize: "var(--text-sm)",
   },
-  { tag: [tags.link, tags.url], color: "var(--danger)" },
+  {
+    tag: [tags.link, tags.url],
+    textDecoration: "underline",
+    textDecorationColor:
+      "color-mix(in oklab, var(--foreground) 30%, transparent)",
+    textUnderlineOffset: "0.25em",
+  },
   {
     tag: [tags.processingInstruction, tags.meta],
     color: "var(--muted)",

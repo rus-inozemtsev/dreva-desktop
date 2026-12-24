@@ -74,6 +74,7 @@ function FolderNode({ folder, ...tree }: FolderNodeProps) {
       <TreeButton
         item={{ kind: "folder", id: folder.id }}
         isExpanded={isOpen}
+        isSelected={tree.folderId === folder.id}
         onExpand={(next) => tree.onToggleFolder(folder.id, next)}
         onSelect={() => {
           tree.onToggleFolder(folder.id, !isOpen);
@@ -85,11 +86,7 @@ function FolderNode({ folder, ...tree }: FolderNodeProps) {
           name="chevron"
           className={`-ml-1 text-muted ${isOpen ? "rotate-90" : ""}`}
         />
-        <span
-          className={`truncate font-semibold ${tree.folderId === folder.id ? "text-danger" : ""}`}
-        >
-          {folder.name}
-        </span>
+        <span className="truncate font-semibold">{folder.name}</span>
       </TreeButton>
       {isOpen && (
         <div className="ml-3 border-l border-line pl-1.5">

@@ -65,7 +65,7 @@
     }
 
     blockquote {
-      @apply border-l-2 border-danger pl-4 text-muted;
+      @apply border-l-2 border-foreground/30 pl-4 text-muted;
     }
 
     code {

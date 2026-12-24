@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Dialog } from "@/components/Dialog";
 import { errorText, texts } from "@/lib/messages";
+import { LINK_BUTTON } from "@/lib/styles";
 import { describeSync, explainFailure, type SyncStatus } from "@/lib/sync";
 import type { NoteSummary } from "@/lib/types";
 
@@ -88,7 +89,7 @@ export function SyncDialog({
                 <button
                   type="button"
                   onClick={() => onOpen(id)}
-                  className="text-left text-danger outline-none hover:underline focus-visible:underline"
+                  className={`text-left ${LINK_BUTTON}`}
                 >
                   {title}
                 </button>
