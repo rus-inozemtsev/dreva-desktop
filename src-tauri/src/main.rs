@@ -4,6 +4,7 @@
 //! @see https://v2.tauri.app/plugin/autostart/
 //! @see https://v2.tauri.app/plugin/window-state/
 //! @see https://docs.rs/tauri/latest/tauri/enum.RunEvent.html
+//! @see https://docs.rs/tauri/latest/tauri/webview/struct.WebviewWindowBuilder.html#method.from_config
 //! @see https://docs.rs/tauri/latest/tauri/scope/fs/struct.Scope.html
 //! @see https://ss64.com/mac/open.html
 
@@ -37,7 +38,8 @@ use notify::RecommendedWatcher;
 use plotno_desktop::{installer, shortcuts};
 use serde::Serialize;
 use tauri::{
-    AppHandle, Emitter, Manager, RunEvent, State, WebviewWindow, WindowEvent, async_runtime,
+    AppHandle, Emitter, Manager, RunEvent, State, WebviewWindow, WebviewWindowBuilder, WindowEvent,
+    async_runtime,
 };
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_dialog::DialogExt;
@@ -177,6 +179,16 @@ fn open_vault(app: &AppHandle, path: &Path) -> Result<PathBuf, AppError> {
     });
     app.state::<Syncer>().send(Signal::Run);
     Ok(root)
+}
+
+/// Creates the hidden windows from the settings of the app.
+///
+/// - runs when the data that the commands of the windows read is ready
+fn create_windows(app: &AppHandle) -> tauri::Result<()> {
+    for config in &app.config().app.windows {
+        WebviewWindowBuilder::from_config(app, config)?.build()?;
+    }
+    Ok(())
 }
 
 /// Shows the window and moves the focus to it.
@@ -770,6 +782,7 @@ fn main() {
             app.manage(Syncer::start(app.handle().clone()));
             shortcuts::start(app.handle(), &shortcut::OPTIONS)?;
             menu::create_tray(app.handle())?;
+            create_windows(app.handle())?;
             if !env::args().any(|argument| argument == LOGIN_ARGUMENT) {
                 show_main(app.handle());
                 installer::offer_removal(app.handle(), TEXTS.language);

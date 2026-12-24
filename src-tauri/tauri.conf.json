@@ -12,6 +12,7 @@
     "windows": [
       {
         "label": "main",
+        "create": false,
         "trafficLightPosition": { "x": 16, "y": 24 },
         "visible": false,
         "title": "Dreva",
@@ -28,6 +29,7 @@
       },
       {
         "label": "capture",
+        "create": false,
         "title": "Dreva",
         "width": 560,
         "height": 360,
