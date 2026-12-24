@@ -1,3 +1,4 @@
+//! @see https://github.com/rus-inozemtsev/plotno-desktop
 //! @see https://github.com/rus-inozemtsev/dreva#api
 //! @see https://docs.rs/ureq/latest/ureq/struct.Agent.html#method.run
 

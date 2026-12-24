@@ -111,6 +111,16 @@ pub fn forget_account(app: &AppHandle) -> Result<(), AppError> {
     Ok(())
 }
 
+/// Deletes the data about the user after the auth service has ended the sign-in.
+fn forget_ended_sign_in(app: &AppHandle) {
+    if settings::load(app).profile.is_some()
+        && ACCOUNT.is_signed_in() == Ok(false)
+        && let Err(error) = forget_account(app)
+    {
+        eprintln!("Failed to delete the profile: {error:?}");
+    }
+}
+
 /// Returns the folder with the states of the synchronization.
 pub fn store_folder(app: &AppHandle) -> Result<PathBuf, AppError> {
     let folder = app.path().app_data_dir().map_err(AppError::other)?;
@@ -190,6 +200,7 @@ impl Syncer {
     ///
     /// - synchronizes on a signal, after changes of files and at intervals
     /// - makes the interval longer after each error in a row
+    /// - deletes the data about the user if the sign-in has ended
     pub fn start(app: AppHandle) -> Self {
         let (sender, receiver) = mpsc::channel();
         thread::spawn(move || {
@@ -218,6 +229,9 @@ impl Syncer {
                     Err(error) => {
                         eprintln!("The synchronization failed: {error:?}");
                         interval = (interval * 2).min(MAX_INTERVAL);
+                        if error == AppError::SignedOut {
+                            forget_ended_sign_in(&app);
+                        }
                         Status::Failed { error }
                     }
                 };

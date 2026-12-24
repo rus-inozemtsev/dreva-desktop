@@ -1,3 +1,4 @@
+//! @see https://github.com/rus-inozemtsev/plotno-desktop
 //! @see https://v2.tauri.app/develop/calling-rust/
 //! @see https://v2.tauri.app/plugin/dialog/
 //! @see https://v2.tauri.app/plugin/autostart/

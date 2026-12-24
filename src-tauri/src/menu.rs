@@ -1,3 +1,4 @@
+//! @see https://github.com/rus-inozemtsev/plotno-desktop
 //! @see https://v2.tauri.app/learn/window-menu/
 //! @see https://v2.tauri.app/learn/system-tray/
 //! @see https://docs.rs/tauri/latest/tauri/menu/struct.SubmenuBuilder.html
