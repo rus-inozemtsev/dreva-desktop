@@ -2,6 +2,7 @@
  * @see https://react.dev/reference/react/useSyncExternalStore
  */
 import { useSyncExternalStore } from "react";
+import { isInside } from "@/lib/paths";
 
 /** Time during which a deletion can be undone, in milliseconds. */
 const UNDO_TIME = 10_000;
@@ -41,6 +42,11 @@ function update(hidden: string[]): void {
   for (const listener of listeners) {
     listener();
   }
+}
+
+/** Returns true if an item is hidden or lies inside a hidden one. */
+export function isRemoved(path: string): boolean {
+  return snapshot.hidden.some((item) => isInside(path, item));
 }
 
 /** Shows an item again. */

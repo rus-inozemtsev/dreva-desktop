@@ -35,6 +35,7 @@ import {
   moveFocus,
 } from "@/lib/list-keys";
 import { errorText, texts } from "@/lib/messages";
+import { finishNaming, nameNote } from "@/lib/note-naming";
 import {
   checkAll,
   closeSession,
@@ -190,7 +191,7 @@ export function Workspace({
         return;
       }
       if (session && session !== next) {
-        void closeSession(session);
+        void takeName(session).then(() => closeSession(session));
       }
       setSession(next);
       setTable(isOpeningTable ? path : null);
@@ -305,7 +306,8 @@ export function Workspace({
     ) {
       return;
     }
-    const openPath = noteId && isInside(noteId, id) ? noteId : null;
+    const current = table ?? session?.getSnapshot().path;
+    const openPath = current && isInside(current, id) ? current : null;
     onNotice(null);
     leaveTreeItem();
     startRemoval({
@@ -331,6 +333,26 @@ export function Workspace({
     if (openPath) {
       await open(null);
     }
+  };
+
+  /** Deletes the open note after it has received its name. */
+  const removeNote = async (note: NoteSession) => {
+    await finishNaming();
+    await remove({ kind: "note", id: note.getSnapshot().path });
+  };
+
+  /** Names a note after its first line, stores its new path and updates the list. */
+  const takeName = async (note: NoteSession) => {
+    const renaming = await nameNote(note);
+    if (renaming === null) {
+      return;
+    }
+    const key = `${NOTE_KEY}${root}`;
+    if (localStorage.getItem(key) === renaming.from) {
+      localStorage.setItem(key, renaming.to);
+      openFolders.reveal(renaming.to);
+    }
+    await refresh();
   };
 
   const removeFolder = () => {
@@ -692,7 +714,8 @@ export function Workspace({
                 onOpen={(path) => void open(path)}
                 onCreate={createLinked}
                 onMove={move}
-                onRemove={() => void remove({ kind: "note", id: noteId })}
+                onRemove={() => void removeNote(session)}
+                onLeaveLine={() => void takeName(session)}
                 onUpload={
                   sync.status.state === "off" ? () => void upload() : undefined
                 }

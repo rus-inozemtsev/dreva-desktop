@@ -57,6 +57,10 @@ A table shows the notes that satisfy its conditions, with their properties as co
 
 The properties are in an SQLite index in `~/Library/Caches/by.plotno.dreva/index`. The app updates it from the changed files and builds it again if it is missing.
 
+## New notes
+
+A new note takes its name from the first line of the text when the cursor leaves the line or the note. The links to it are updated. A name that you give yourself does not change.
+
 ## Quick note
 
 1. Press `⌃⌥⌘N` in any app or choose `Quick Note` in the menu bar.

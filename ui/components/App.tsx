@@ -13,6 +13,7 @@ import { UndoNotice } from "@/components/UndoNotice";
 import { Welcome } from "@/components/Welcome";
 import { Workspace } from "@/components/Workspace";
 import { errorText, texts, withKeys } from "@/lib/messages";
+import { finishNaming } from "@/lib/note-naming";
 import { forgetAll, saveAll } from "@/lib/note-session";
 import { titleOf } from "@/lib/paths";
 import { finishRemoval } from "@/lib/removal";
@@ -71,11 +72,12 @@ export function App() {
    * Prepares the notes for the end of the work with the folder.
    *
    * - finishes the deletion that can still be undone
-   * - saves all notes
+   * - names and saves all notes
    * - if it is impossible, asks whether to lose the unsaved text
    */
   const canLeave = async (confirm: string) => {
     await finishRemoval();
+    await finishNaming();
     const unsaved = await saveAll();
     if (unsaved.length === 0) {
       return true;

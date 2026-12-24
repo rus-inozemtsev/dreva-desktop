@@ -3,7 +3,7 @@
  * @see https://v2.tauri.app/develop/calling-rust/
  */
 import { invoke } from "@tauri-apps/api/core";
-import { folderOf, isInside, movedPath, titleOf } from "@/lib/paths";
+import { folderOf, isInside, movedPath, titleOf, withTitle } from "@/lib/paths";
 
 /** Pause in typing after which the text is saved, in milliseconds. */
 const SAVE_DELAY = 400;
@@ -57,6 +57,7 @@ export class NoteSession {
   readonly id: number;
   #snapshot: NoteSnapshot;
   #listeners = new Set<() => void>();
+  #wasEdited = false;
   #timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(path: string, file: NoteFile) {
@@ -85,11 +86,17 @@ export class NoteSession {
     return this.#snapshot.draft !== this.#snapshot.file.content;
   }
 
+  /** Returns true if the user has changed the text since the note was opened. */
+  get wasEdited(): boolean {
+    return this.#wasEdited;
+  }
+
   /** Replaces the text and saves it after a pause. */
   edit(draft: string): void {
     if (draft === this.#snapshot.draft) {
       return;
     }
+    this.#wasEdited = true;
     const { state } = this.#snapshot;
     const isBlocked = state === "conflict" || state === "missing";
     this.update({ draft, state: isBlocked ? state : "saving" });
@@ -336,6 +343,57 @@ export function moveItem(
     for (const session of sessions.values()) {
       await session.check();
     }
+  });
+}
+
+/** Moves a note to a new title, updates the links to it and returns its path. Adds a number to a taken name. */
+async function moveToTitle(path: string, title: string): Promise<string> {
+  for (let number = 1; ; number += 1) {
+    const to = withTitle(path, number === 1 ? title : `${title} ${number}`);
+    if (to === path) {
+      return path;
+    }
+    try {
+      await invoke("move_item", { from: path, to, updatesLinks: true });
+      return to;
+    } catch (error) {
+      if (error !== "exists") {
+        throw error;
+      }
+    }
+  }
+}
+
+/**
+ * Gives an open note another title and updates the links to it.
+ *
+ * - saves all notes, because the links in them can change
+ * - returns null if the note is closed or cannot be saved
+ * - moves the file, keeps the text that is typed during the move and returns the new path
+ */
+export function renameSession(
+  session: NoteSession,
+  title: string,
+): Promise<string | null> {
+  return enqueue(async () => {
+    for (const item of sessions.values()) {
+      await item.save();
+    }
+    const { path, state } = session.getSnapshot();
+    if (
+      sessions.get(path) !== session ||
+      (state !== "saved" && state !== "saving")
+    ) {
+      return null;
+    }
+    const next = await moveToTitle(path, title);
+    sessions.delete(path);
+    sessions.set(next, session);
+    session.update({ path: next });
+    for (const item of sessions.values()) {
+      await item.check();
+    }
+    return next;
   });
 }
 

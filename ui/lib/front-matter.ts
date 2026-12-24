@@ -13,6 +13,12 @@ const BLOCK = /^(\uFEFF?---[ \t]*\n)([\s\S]*?)(^---[ \t]*(?:\n|$))/m;
 /** Error about properties that are not valid. */
 export class InvalidPropertiesError extends Error {}
 
+/** Returns the text of a note after its block of properties. */
+export function skipProperties(text: string): string {
+  const match = text.match(BLOCK);
+  return match?.index === 0 ? text.slice(match[0].length) : text;
+}
+
 /** Returns the text of a value in one line. */
 function formatValue(value: PropertyValue): string {
   if (value === null || value === "") {

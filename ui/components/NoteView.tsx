@@ -44,6 +44,8 @@ interface NoteViewProps {
   /** Renames or moves the note. Returns false if the user cancels it. */
   onMove: (from: string, to: string) => Promise<boolean>;
   onRemove: () => void;
+  /** Runs when the user has finished a line or left the text. */
+  onLeaveLine: () => void;
   /** Copies the note to the account. Absent if the folder is synchronized. */
   onUpload?: () => void;
 }
@@ -78,6 +80,7 @@ export function NoteView({
   onCreate,
   onMove,
   onRemove,
+  onLeaveLine,
   onUpload,
 }: NoteViewProps) {
   const { path, draft, state, revision } = useSyncExternalStore(
@@ -303,6 +306,7 @@ export function NoteView({
             takesFocus={revision === 0}
             titles={suggestions}
             onChange={(text) => session.edit(text)}
+            onLeaveLine={onLeaveLine}
           />
         ) : (
           <Preview
