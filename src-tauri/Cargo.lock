@@ -2695,8 +2695,8 @@ dependencies = [
 
 [[package]]
 name = "plotno-desktop"
-version = "0.1.0"
-source = "git+https://github.com/rus-inozemtsev/plotno-desktop?tag=v0.1.0#ee1251f60296703f2aed8063330d816d9b0c545c"
+version = "0.1.1"
+source = "git+https://github.com/rus-inozemtsev/plotno-desktop?tag=v0.1.1#63a42d7f08fb28d83f947dc84e0ae3bb71ed910f"
 dependencies = [
  "base64 0.23.1",
  "getrandom 0.4.4",
