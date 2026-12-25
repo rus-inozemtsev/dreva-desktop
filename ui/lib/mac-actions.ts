@@ -4,8 +4,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { addActions } from "@/lib/actions";
 import { type FileAction, fileActions } from "@/lib/file-actions";
+import { focusSearch } from "@/lib/sidebar";
 import { uploadNote } from "~/lib/account-actions";
-import { openList } from "~/lib/list-panel";
 import { texts } from "~/lib/messages";
 import { showError } from "~/lib/open-folder";
 import { syncStatus } from "~/lib/sync";
@@ -39,7 +39,7 @@ export function addMacActions(): () => void {
   addActions({
     openSettings: () => dialog.set("settings"),
     openShortcuts: () => dialog.set("keys"),
-    search: openList,
+    search: focusSearch,
     sync: () => dialog.set("sync"),
   });
   updateFileActions();

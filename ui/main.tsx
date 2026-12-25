@@ -4,6 +4,7 @@
  */
 import { invoke } from "@tauri-apps/api/core";
 import { createRoot } from "react-dom/client";
+import { restoreSidebar } from "@/lib/sidebar";
 import { takeMacShortcuts } from "@/lib/shortcuts";
 import { App } from "~/components/App";
 import { locale } from "~/lib/messages";
@@ -17,5 +18,6 @@ if (!container) {
 document.documentElement.lang = locale;
 takeMacShortcuts();
 markInactiveWindow();
+restoreSidebar();
 createRoot(container).render(<App />);
 void watchWindowTheme().then(() => invoke("finish_launch"));

@@ -10,6 +10,7 @@ import { dialog } from "~/lib/window-stores";
 function listRows(capture: string[]) {
   return {
     search: listKeys("search"),
+    toggleSidebar: listKeys("toggleSidebar"),
     newNote: listKeys("newNote"),
     capture,
     newFolder: listKeys("newFolder"),

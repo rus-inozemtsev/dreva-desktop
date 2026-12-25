@@ -12,7 +12,7 @@ export function WindowHeader({ children }: { children?: ReactNode }) {
       data-tauri-drag-region
       className={`window-header ${isFullScreen ? "pl-4!" : ""}`}
     >
-      <span data-tauri-drag-region className="window-name">
+      <span data-tauri-drag-region className="window-name compact:hidden">
         Dreva
       </span>
       {children}

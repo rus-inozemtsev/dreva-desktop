@@ -1,6 +1,7 @@
 /**
  * @see https://tailwindcss.com/docs/theme
  * @see https://tailwindcss.com/docs/detecting-classes-in-source-files#explicitly-registering-sources
+ * @see https://tailwindcss.com/docs/adding-custom-styles#adding-custom-variants
  * @see https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face
  */
 @import "tailwindcss";
@@ -9,6 +10,8 @@
 
 @source "../../dreva/web/components";
 @source "../../dreva/web/lib";
+
+@custom-variant compact (&:where([data-sidebar="compact"] *));
 
 @font-face {
   font-family: "Commissioner";

@@ -11,6 +11,3 @@ export const root = createStore<string | null>(null);
 
 /** False until the app has tried to open the folder of the previous launch. */
 export const isStarted = createStore(false);
-
-/** True if the list is shown over the open file in a narrow window. */
-export const isListOpen = createStore(false);

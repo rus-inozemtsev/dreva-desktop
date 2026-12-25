@@ -49,7 +49,6 @@ interface MacTexts {
 
 /** Common texts that are different in the Mac app. */
 type ChangedText =
-  | "menu"
   | "onlyHere"
   | "deleteData"
   | "changedElsewhere"
@@ -66,7 +65,6 @@ interface MacMessages extends MacTexts, Pick<AppMessages, ChangedText> {
 /** Texts of the Mac app in each language. The other texts are common with the browser. */
 const MESSAGES: Record<"en" | "be" | "ru", MacMessages> = {
   en: {
-    menu: "Show the list",
     accountHint: "You need an account only for the sync.",
     launch: "Launch",
     launchAtLogin: "Launch at login",
@@ -130,7 +128,6 @@ const MESSAGES: Record<"en" | "be" | "ru", MacMessages> = {
     },
   },
   be: {
-    menu: "Паказаць спіс",
     accountHint: "Акаўнт патрэбны толькі для сінхранізацыі.",
     launch: "Запуск",
     launchAtLogin: "Запускаць пры ўваходзе ў сістэму",
@@ -195,7 +192,6 @@ const MESSAGES: Record<"en" | "be" | "ru", MacMessages> = {
     },
   },
   ru: {
-    menu: "Показать список",
     accountHint: "Аккаунт нужен только для синхронизации.",
     launch: "Запуск",
     launchAtLogin: "Запускать при входе в систему",
