@@ -30,16 +30,18 @@ function FolderButton() {
   );
 }
 
-/** Line with the state of the synchronization that opens its window. The narrow panel shows it only after an error. */
+/** Line with the state of the synchronization that opens its window. The narrow panel shows it only after an error and before a confirmation. */
 function SyncLine() {
   const sync = useStore(syncStatus);
   const keys = useShortcutText("sync");
+  const isWaiting = sync.state === "done" && sync.report.deletions !== null;
+  const hasProblem = sync.state === "failed" || isWaiting;
   return (
     <button
       type="button"
       title={`${describeSync(sync)}\n${texts.shortcuts.sync} ${keys}`}
       onClick={() => dialog.set("sync")}
-      className={`flex h-8 shrink-0 items-center gap-2 rounded-control px-2 text-left text-xs outline-none hover:bg-hover compact:h-control compact:justify-center focus-visible:ring-3 focus-visible:ring-foreground/30 ${sync.state === "failed" ? "text-danger" : "text-muted compact:hidden"}`}
+      className={`flex h-8 shrink-0 items-center gap-2 rounded-control px-2 text-left text-xs outline-none hover:bg-hover compact:h-control compact:justify-center focus-visible:ring-3 focus-visible:ring-foreground/30 ${sync.state === "failed" ? "text-danger" : "text-muted"} ${hasProblem ? "" : "compact:hidden"}`}
     >
       <Icon name="sync" />
       <span className="truncate compact:sr-only">{describeSync(sync)}</span>
@@ -57,7 +59,7 @@ function SyncLine() {
 export function Sidebar() {
   return (
     <aside className="flex w-sidebar shrink-0 flex-col gap-1 pb-3 compact:w-22">
-      <WindowHeader />
+      <WindowHeader isInSidebar />
       <ListArea
         label={texts.notes}
         header={<SidebarHeader place={<FolderButton />} />}
