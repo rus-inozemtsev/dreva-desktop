@@ -14,6 +14,7 @@ import { toggleAccountWithNotice } from "~/lib/account-actions";
 import { texts } from "~/lib/messages";
 import { showError } from "~/lib/open-folder";
 import { status as appStatus } from "~/lib/status";
+import { describeSync, hasProblem, syncStatus } from "~/lib/sync";
 
 /** Attributes of an item that closes the menu. */
 const CLOSES_MENU = {
@@ -23,9 +24,11 @@ const CLOSES_MENU = {
   className: "ui-menu-item",
 } as const;
 
-/** Row with the user that opens the menu with the account, the settings, the keys and the documentation. */
+/** Row with the user that opens the menu with the account, the state of the synchronization, the settings, the keys and the documentation. */
 export function AccountMenu() {
   const status = useStore(appStatus);
+  const sync = useStore(syncStatus);
+  const isStopped = hasProblem(sync);
   const isSignedIn = status?.isSignedIn ?? false;
   const profile = status?.profile;
   const name = profile?.name?.trim() || profile?.email || texts.account;
@@ -35,6 +38,7 @@ export function AccountMenu() {
         name={isSignedIn ? name : null}
         guestLabel={status ? texts.notSignedIn : ""}
         label={texts.account}
+        problem={isStopped ? describeSync(sync) : undefined}
       />
       <Menu
         id={ACCOUNT_MENU}
@@ -58,6 +62,13 @@ export function AccountMenu() {
             <hr className="my-1.5 border-line" />
           </>
         )}
+        <ActionButton
+          action="sync"
+          className={`ui-menu-item ${isStopped ? "text-danger" : ""}`}
+        >
+          {describeSync(sync)}
+          <MenuKeys>{listKeys("sync")[0]}</MenuKeys>
+        </ActionButton>
         <ActionButton action="openSettings" className="ui-menu-item">
           {texts.settings}
           <MenuKeys>{listKeys("settings")[0]}</MenuKeys>

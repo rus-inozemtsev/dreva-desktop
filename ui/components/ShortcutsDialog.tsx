@@ -28,6 +28,7 @@ function listRows(capture: string[]) {
     removeFolder: listKeys("removeFolder"),
     undo: listKeys("undo"),
     link: ["[["],
+    openLink: ["⌥↩"],
     filters: listKeys("filters"),
     columns: listKeys("columns"),
     moveColumn: ["⌥←", "⌥→"],

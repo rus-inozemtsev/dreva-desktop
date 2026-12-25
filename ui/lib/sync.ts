@@ -53,6 +53,13 @@ export function describeSync(status: SyncStatus): string {
   }
 }
 
+/** Returns true if the synchronization has stopped and the user should know about it. */
+export function hasProblem(status: SyncStatus): boolean {
+  return status.state === "failed"
+    ? status.error !== "offline"
+    : status.state === "done" && status.report.deletions !== null;
+}
+
 /** Returns the number of days between a date and today. */
 function countDays(date: Date): number {
   const [from, to] = [date, new Date()].map((day) =>
