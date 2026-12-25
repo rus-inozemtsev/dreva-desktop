@@ -19,6 +19,7 @@ A notes app that works with a folder of Markdown files. Open any folder, for exa
 | `⌘K` `/`        | Searches the notes                                              |
 | `⌘N` `N`        | Creates a note                                                  |
 | `⌘E` `E`        | Switches between editing and reading, edits the selected folder |
+| `⌥↩`            | Opens the link at the cursor                                    |
 | `⌘⌫` `⌫`        | Deletes the selected note or folder                             |
 | `⌘Z`            | Brings the deleted item back within 10 seconds                  |
 | `⌘O`            | Opens a folder                                                  |

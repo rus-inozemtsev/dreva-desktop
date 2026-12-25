@@ -76,7 +76,7 @@ async function openOnce(action: () => Promise<void>): Promise<void> {
 async function showFolder(path: string): Promise<void> {
   setWorkspace({ id: path, notes: new NoteStore(new FolderFiles(path)) });
   root.set(path);
-  isEditing.set(false);
+  isEditing.set(true);
   await refresh().catch(showError);
   const file = rememberedFile();
   const { notes, tables } = allContents.get();
