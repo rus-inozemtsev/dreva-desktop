@@ -24,8 +24,7 @@
         "titleBarStyle": "Overlay",
         "hiddenTitle": true,
         "dragDropEnabled": false,
-        "backgroundColor": "#0a0a0a",
-        "theme": "Dark"
+        "backgroundColor": "#0a0a0a"
       },
       {
         "label": "capture",
@@ -42,7 +41,6 @@
         "hiddenTitle": true,
         "visibleOnAllWorkspaces": true,
         "backgroundColor": "#0a0a0a",
-        "theme": "Dark",
         "url": "capture.html",
         "visible": false
       }

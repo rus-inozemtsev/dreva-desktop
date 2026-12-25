@@ -39,7 +39,7 @@ use plotno_desktop::{installer, shortcuts};
 use serde::Serialize;
 use tauri::{
     AppHandle, Emitter, Manager, RunEvent, State, WebviewWindow, WebviewWindowBuilder, WindowEvent,
-    async_runtime, webview::PageLoadEvent,
+    async_runtime,
 };
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_dialog::DialogExt;
