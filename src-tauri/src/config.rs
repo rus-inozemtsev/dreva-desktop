@@ -6,8 +6,8 @@ pub const DREVA_URL: &str = match option_env!("DREVA_URL") {
     None => "https://dreva.plotno.by",
 };
 
-/// Address of the auth API. It is also the issuer of the tokens.
+/// Address of the auth API.
 pub const AUTH_URL: &str = match option_env!("DREVA_AUTH_URL") {
     Some(url) => url,
-    None => "https://auth.plotno.by/api/auth",
+    None => "https://account.plotno.by/api/auth",
 };
