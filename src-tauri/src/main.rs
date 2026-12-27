@@ -1,4 +1,5 @@
 //! @see https://github.com/rus-inozemtsev/plotno-desktop
+//! @see https://github.com/rus-inozemtsev/plotno-updater#other-restarts
 //! @see https://v2.tauri.app/develop/calling-rust/
 //! @see https://v2.tauri.app/plugin/dialog/
 //! @see https://v2.tauri.app/plugin/autostart/
@@ -36,6 +37,7 @@ use std::{
 
 use notify::RecommendedWatcher;
 use plotno_desktop::{installer, shortcuts};
+use plotno_updater::relaunch::{self, open_after_exit};
 use serde::Serialize;
 use tauri::{
     AppHandle, Emitter, Manager, RunEvent, State, WebviewWindow, WebviewWindowBuilder, WindowEvent,
@@ -384,7 +386,7 @@ async fn delete_data(app: AppHandle) -> Result<(), AppError> {
         delete_if_exists(&settings::file_path(&app)?)?;
         delete_if_exists(&index_folder(&app)?)?;
         delete_if_exists(&sync::runner::store_folder(&app)?)?;
-        app.restart()
+        relaunch::restart(&app)
     })
     .await
 }
@@ -796,7 +798,7 @@ fn main() {
             }
         })
         .setup(|app| {
-            if installer::move_to_applications(app.handle(), TEXTS.language) {
+            if installer::move_to_applications(app.handle(), TEXTS.language, open_after_exit) {
                 process::exit(0);
             }
             app.manage(Syncer::start(app.handle().clone()));
