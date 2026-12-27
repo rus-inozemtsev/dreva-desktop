@@ -1,5 +1,7 @@
 # Dreva for Mac
 
+**Status: alpha.**
+
 A notes app that works with a folder of Markdown files. Open any folder, for example an Obsidian vault, or continue in `Documents/Dreva`, which the app creates if it is needed: the app needs neither the internet nor an account. It is built with [Tauri](https://v2.tauri.app).
 
 ## Files
