@@ -139,7 +139,23 @@ export function SyncDialog() {
       <div className="ui-dialog-buttons">
         <button
           type="button"
-          autoFocus
+          onClick={close}
+          className="ui-button ui-button-quiet"
+        >
+          {texts.close}
+        </button>
+        {status.state !== "off" && (
+          <button
+            type="button"
+            onClick={() => void run(disableSync)}
+            className="ui-button ui-button-quiet"
+          >
+            {texts.stopSync}
+          </button>
+        )}
+        <button
+          type="button"
+          data-focused
           disabled={isBusy}
           onClick={() => void run(action)}
           className={`ui-button ${report?.deletions ? "ui-button-secondary" : "ui-button-primary"}`}
@@ -155,22 +171,6 @@ export function SyncDialog() {
             {texts.syncDelete}
           </button>
         )}
-        {status.state !== "off" && (
-          <button
-            type="button"
-            onClick={() => void run(disableSync)}
-            className="ui-button ui-button-quiet"
-          >
-            {texts.stopSync}
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={close}
-          className="ui-button ui-button-quiet"
-        >
-          {texts.close}
-        </button>
       </div>
     </Dialog>
   );
